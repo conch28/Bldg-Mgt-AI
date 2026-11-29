@@ -8,10 +8,10 @@ const nav = (href: string) => `.tabbar a[href="${href}"], .side a[href="${href}"
 const more = `.tabbar button[aria-controls="more-sheet"]`;
 
 const MANAGER: Card[] = [
-  { icon: "☀️", t: "Start every day on Today", b: "One list of what needs you now: approvals, escalations and residents who may be unhappy. The AI sorts it by urgency." },
-  { icon: "🏢", t: "The live building", b: "Every unit on the 3D towers. Tap one to see its tickets, dues, energy use and who lives there." },
-  { icon: "🛠️", t: "Requests run themselves", b: "Residents report by app, Messenger or Viber. AI writes the ticket, picks the vendor and starts the timer. You step in only when it escalates." },
-  { icon: "📣", t: "AI drafts, you approve", b: "Announcements, meeting minutes and replies are drafted for you. Nothing goes out to residents until you approve it." },
+  { icon: "👋", t: "Welcome to the building admin view", b: "This is where the building is run day to day. Three things to know." },
+  { icon: "☀️", t: "1. Start on Today", b: "Four tiles at the top: your to-do list, open repairs, resident concerns for management, and tax and permit deadlines. Then one list, most urgent first. When a row says Clear, you're done." },
+  { icon: "💬", t: "2. Concerns and deadlines come to you", b: "Ask AI sends residents' concerns to management, a committee or the board, with a reply date. BIR, SSS, PhilHealth, Pag-IBIG and permit deadlines show up before they're late." },
+  { icon: "😊", t: "3. AI drafts, you approve", b: "Tap the smiling face to ask anything, like “What's overdue?”. Tickets, replies and announcements are drafted for you. Nothing goes to residents until you approve it." },
 ];
 
 export const CARDS: Record<string, Card[]> = {
@@ -60,7 +60,7 @@ export const CARDS: Record<string, Card[]> = {
   ],
 };
 
-export const DEMO_CARD: Card = { icon: "🔁", t: "This is a demo: try both sides", b: "At the very top of every screen there's a switch: 🏠 Owner | ⭐ Board. Tap it anytime to see the app as a unit owner or as the board. One tap, no password." };
+export const DEMO_CARD: Card = { icon: "🔁", t: "This is a demo: try every side", b: "At the very top of every screen there's a switch: 🏠 Owner | ⭐ Board | 🛠️ Admin. Tap it anytime to see the app as a unit owner, the board or the building admin. One tap, no password." };
 
 export const TIPS: Record<string, Step[]> = {
   "/green/map": [
@@ -73,7 +73,7 @@ export const TIPS: Record<string, Step[]> = {
     { s: ".cm-alerts", t: "What the AI caught", b: "Tap an alert to fly to it and read what the AI did about it." },
   ],
   "/home": [
-    { s: ".demo-switch", t: "Switch views anytime", b: "This is a demo. Tap Board to see what the board sees, and Owner to come back." },
+    { s: ".demo-switch", t: "Switch views anytime", b: "This is a demo. Tap Board or Admin to see the other sides, and Owner to come back." },
     { s: ".ask-fab", t: "Your AI helper", b: "Tap the smiling face anytime, on any page. Ask, or tell it what you need done." },
     { s: ".status-card", t: "Your dues at a glance", b: "How much is due and when. Tap Pay now to settle and get your receipt." },
     { s: "nav.actions", t: "The four basics", b: "Report a problem, pay dues, make a guest pass, book an amenity." },
@@ -81,14 +81,13 @@ export const TIPS: Record<string, Step[]> = {
     { s: `.mtop .sos-btn, ${nav("/sos")}`, t: "Emergency SOS", b: "For emergencies only. The guard and the manager are alerted right away." },
   ],
   "/today": [
-    { s: ".brief", t: "Morning briefing", b: "Your AI summary of what changed and what needs you today." },
-    { s: ".twin", t: "Live building", b: "Tap a unit for its tickets, dues and energy. Switch the view with the tabs at the top." },
-    { s: '[data-tour="list"]', t: "Your list", b: "Approvals, escalations and residents at risk, sorted by urgency. Clear it and you're done." },
-    { s: nav("/work-orders"), t: "Requests", b: "Every work order with its timer. Escalated ones are counted on the badge." },
-    { s: nav("/comms"), t: "Resident updates", b: "AI drafts announcements. Nothing is sent until you approve it." },
+    { s: ".demo-switch", t: "Switch views anytime", b: "This is a demo. Tap Owner or Board to see the other sides, and Admin to come back." },
+    { s: ".admin-quick", t: "Your day in four tiles", b: "To-dos, open repairs, resident concerns for management, and tax and permit deadlines. Tap one to open it." },
+    { s: '[data-tour="list"]', t: "Your list", b: "Most urgent first. Clear it from the top and you're done for the day." },
+    { s: ".ask-fab", t: "Ask AI", b: "“What's overdue?”, “Who is behind on dues?”, “Draft a water interruption notice”. It answers from the building's data." },
   ],
   "/board": [
-    { s: ".demo-switch", t: "Switch views anytime", b: "This is a demo. Tap Owner to see the app as a unit owner, and Board to come back." },
+    { s: ".demo-switch", t: "Switch views anytime", b: "This is a demo. Tap Owner or Admin to see the other sides, and Board to come back." },
     { s: ".ask-fab", t: "Your AI helper", b: "Tap the smiling face anytime. Ask for today's summary, a number, or what the law says." },
     { s: ".brief-card", t: "What needs you", b: "The AI briefing: signatures waiting, escalations and red flags, most urgent first." },
     { s: nav("/procurement"), t: "Approvals", b: "Purchases waiting for your sign-off show a badge here." },

@@ -28,26 +28,27 @@ export function Icon({ name, size = 17 }: { name: string; size?: number }) {
 }
 const Logo = () => <div className="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><path d="M4 21V8l6-4v17M10 21V10l8 3v8M2 21h20M7 10v.01M7 13v.01M7 16v.01M14 15v.01M14 18v.01" /></svg></div>;
 
-export default function Nav({ items, tabs, user, building, signOutTo = "/login", fold = [], switchTo }: { items: NavItem[]; tabs: Tab[]; user: { name: string; role: string }; building: string; signOutTo?: string; fold?: string[]; switchTo?: { email: string; label: string; emoji: string } }) {
+export default function Nav({ items, tabs, user, building, signOutTo = "/login", fold = [], switchTo }: { items: NavItem[]; tabs: Tab[]; user: { name: string; role: string }; building: string; signOutTo?: string; fold?: string[]; switchTo?: { role: string; email: string; label: string }[] }) {
   const path = usePathname();
   const [more, setMore] = useState(false);
   // People who came in through a shared demo link (/skyland) go back to it when they sign out.
   const out = () => { let to = signOutTo; try { to = sessionStorage.getItem("demo-entry") || signOutTo; } catch {} signOut({ callbackUrl: to }); };
   // Demo only: an always-visible "Viewing as Owner | Board" switch. One tap, no sign-out.
   const [swapping, setSwapping] = useState(false);
-  const swap = async () => {
-    if (!switchTo || swapping) return;
+  const swap = async (email: string) => {
+    if (swapping) return;
     setSwapping(true);
-    const r = await signIn("credentials", { email: switchTo.email, redirect: false });
+    const r = await signIn("credentials", { email, redirect: false });
     if (r?.ok) window.location.href = "/"; else setSwapping(false);
   };
-  const isBoard = user.role === "BOARD";
-  const demoSwitch = switchTo ? (
+  const demoSwitch = switchTo?.length ? (
     <div className="demo-switch" role="group" aria-label="Demo: switch view">
-      <span className="ds-l">{swapping ? "Switching…" : "Demo · viewing as"}</span>
+      <span className="ds-l">{swapping ? "Switching…" : "Demo"}</span>
       <span className="ds-seg">
-        <button type="button" className={!isBoard ? "on" : ""} aria-pressed={!isBoard} disabled={swapping} onClick={isBoard ? swap : undefined}>🏠 Owner</button>
-        <button type="button" className={isBoard ? "on" : ""} aria-pressed={isBoard} disabled={swapping} onClick={!isBoard ? swap : undefined}>⭐ Board</button>
+        {switchTo.map((o) => {
+          const on = o.role === user.role;
+          return <button key={o.role} type="button" className={on ? "on" : ""} aria-pressed={on} disabled={swapping} onClick={on ? undefined : () => swap(o.email)}>{o.label}</button>;
+        })}
       </span>
     </div>
   ) : null;

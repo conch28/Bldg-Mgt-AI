@@ -1541,7 +1541,9 @@ details.navgroup.fold>nav{display:flex;flex-direction:column;gap:2px}
 .demo-switch button:disabled{opacity:.75}
 @media (max-width:860px){
   .mtop:has(.demo-switch){flex-wrap:wrap;row-gap:8px}
-  .mtop .demo-switch{flex-basis:100%;order:5}
+  .mtop .demo-switch{flex:0 0 calc(100% + 48px);order:5;margin-right:-48px}
+  .demo-switch{padding-left:10px}
+  .demo-switch button{padding:8px 10px;font-size:12.5px}
 }
 .card.kpi{display:flex;flex-direction:column;gap:2px;color:inherit}.card.kpi.on{outline:2px solid var(--accent)}
 /* Accounting & compliance */
@@ -1551,3 +1553,17 @@ details.navgroup.fold>nav{display:flex;flex-direction:column;gap:2px}
 .dl-month{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:600;margin:12px 0 2px}
 .dl-route{margin-top:4px;font-size:13px;background:var(--bad-soft);border-radius:8px;padding:6px 9px}
 .dl-more summary{cursor:pointer;margin-top:2px}
+/* v7: building admin home tiles */
+.admin-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.admin-quick .aq{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:inherit;padding:14px 16px;position:relative;border-left:4px solid var(--ok)}
+.admin-quick .aq.warn{border-left-color:var(--warn)}
+.admin-quick .aq.bad{border-left-color:var(--bad)}
+.admin-quick .aq-i{font-size:20px;position:absolute;right:12px;top:10px}
+.admin-quick small{color:var(--muted);font-size:12.5px;font-weight:600}
+.admin-quick b{font-family:var(--display);font-size:28px;line-height:1.1}
+.admin-quick .hint{font-size:12px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media (max-width:860px){.admin-quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.side .demo-switch{flex-direction:column;align-items:stretch;gap:6px;border-radius:14px;padding:8px;flex:none}
+.side .demo-switch .ds-l{padding-left:4px}
+.side .demo-switch .ds-seg{width:100%}
+.side .demo-switch button{flex:1;padding:8px 2px;font-size:12px}
