@@ -1246,3 +1246,48 @@ model Matter {
   @@index([level, status])
   @@index([userId])
 }
+
+/// A tax return, remittance, report or renewal that was done (filed, paid or submitted). The deadlines themselves come from lib/compliance.ts.
+model Filing {
+  id         String   @id @default(cuid())
+  buildingId String
+  key        String // rule id in lib/compliance.ts, e.g. bir-1601c
+  period     String // 2026-10 | 2026-Q3 | 2026
+  dueAt      DateTime
+  status     String   @default("FILED") // FILED | NOT_NEEDED
+  amount     Decimal? @db.Decimal(14, 2)
+  reference  String? // confirmation, OR or eFPS reference number
+  filedBy    String
+  filedAt    DateTime @default(now())
+  note       String?
+
+  @@unique([buildingId, key, period])
+}
+
+/// A supplier's bill: approved by spending limit, paid net of withholding tax, with the BIR 2307 tracked.
+model VendorBill {
+  id          String    @id @default(cuid())
+  number      Int       @unique @default(autoincrement())
+  vendorName  String
+  vendorTin   String?
+  vendorVat   Boolean   @default(true) // vendor is VAT-registered: tax base is the amount net of 12% VAT
+  category    String // GOODS | SERVICES | PROFESSIONAL | RENTAL | UTILITIES
+  description String
+  invoiceNo   String
+  invoiceDate DateTime
+  dueDate     DateTime
+  amount      Decimal   @db.Decimal(14, 2) // invoice total
+  ewtRate     Decimal   @default(0) @db.Decimal(5, 4)
+  ewt         Decimal   @default(0) @db.Decimal(14, 2)
+  netPay      Decimal   @db.Decimal(14, 2)
+  prNumber    Int? // purchase request it came from, if any
+  status      String    @default("FOR_APPROVAL") // FOR_APPROVAL | APPROVED | PAID | REJECTED
+  approvals   Json      @default("[]")
+  enteredBy   String
+  paidAt      DateTime?
+  paidRef     String?
+  form2307At  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, dueDate])
+}

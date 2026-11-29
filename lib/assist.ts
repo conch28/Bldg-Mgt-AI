@@ -181,7 +181,7 @@ export function guessAction(q: string, amenities: AmenityOption[]): Action | nul
 
 /* ---------------- Concerns that need a decision, not a technician ---------------- */
 
-const RAISE = ["complain", "complaint", "reklamo", "concern", "raise", "i want to report my neighbor", "i want to report my neighbour", "propose", "proposal", "suggest", "petition", "appeal", "dispute", "waive", "waiver", "exception", "exempt", "change the rule", "change the house rule", "bring to the board", "board should", "committee", "overcharged", "refund", "noise", "maingay", "ingay", "kapitbahay", "neighbor", "neighbour", "harass"];
+const RAISE = ["complain", "complaint", "reklamo", "concern", "raise", "i want to report my neighbor", "i want to report my neighbour", "propose", "proposal", "suggest", "petition", "appeal", "dispute", "waive", "waiver", "exception", "exempt", "change the rule", "change the house rule", "bring to the board", "board should", "committee", "overcharged", "refund", "noise", "maingay", "ingay", "kapitbahay", "neighbor", "neighbour", "harass", "not remitted", "hindi nire-remit", "late remittance", "unremitted", "permit expired", "expired permit", "walang permit"];
 /** True when the message is a concern, complaint, dispute, proposal or request for a decision. */
 export const raisesMatter = (t: string) => has(" " + t.toLowerCase() + " ", RAISE);
 export function matterDraft(q: string): Action {

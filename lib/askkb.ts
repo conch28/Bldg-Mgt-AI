@@ -8,7 +8,7 @@
  * of restrictions, by-laws, house rules) can change the default rules, and they win where the law allows.
  */
 
-export const KB_REVIEWED = "2026-11-28";
+export const KB_REVIEWED = "2026-11-29";
 
 export type Escalate = "lawyer" | "manager" | "board" | "barangay" | "agency" | "emergency";
 export type Source = { label: string; url?: string };
@@ -89,6 +89,43 @@ export const CARDS: Card[] = [
     steps: ["List major equipment with its age and expected life.", "Price each replacement and spread it over the years left.", "Approve the reserve contribution in the annual budget and report the balance at each AGM."],
     sources: [DOCS, { label: "Building Mgt AI equipment and maintenance records" }],
     link: { href: "/equipment", label: "Lifts & generator health" },
+  },
+
+  {
+    id: "condo-taxes", group: "Dues & money", who: "board",
+    q: "What taxes and government filings does our condo corporation have?",
+    keys: ["bir", "tax", "taxes", "buwis", "filing", "deadline", "1601", "0619", "1702", "2551", "2550", "remittance", "remit", "sss", "philhealth", "pag-ibig", "pagibig", "business permit", "real property tax", "amilyar", "compliance", "sec", "gis", "13th month"],
+    answer: "Dues aren't taxed, but Skyland is still a withholding agent and earns some taxable income. Every month: BIR 1601-C (staff tax) and 0619-E (supplier withholding) by the 10th, PhilHealth and Pag-IBIG by the 15th, SSS by month-end. Every quarter: 1601-EQ, 2307 certificates to suppliers, 2551Q percentage tax and 1702Q income tax on parking and rental income, and real property tax on the common areas. Every year: the business permit and barangay clearance in January, 1604-C and 2316 by Jan 31, audited statements and the 1702-RT by Apr 15, then the SEC filings after the AGM.",
+    steps: ["See every deadline, who prepares it and what's late on the Accounting & compliance page.", "Late items go to the Finance & audit committee; over 15 days late, or a penalty over ₱50,000, goes to the board.", "Have the accountant confirm the calendar each January."],
+    sources: [{ label: "NIRC (RA 8424, as amended by RA 10963 TRAIN and RA 11976 Ease of Paying Taxes)" }, { label: "BIR RR 2-98 as amended (withholding)" }, { label: "RA 11199 (SSS), RA 11223 (UHC/PhilHealth), RA 9679 (Pag-IBIG)" }, { label: "Local Government Code (RA 7160) Secs. 165-168, 250-255" }, RCC],
+    link: { href: "/accounting", label: "Accounting & compliance" },
+  },
+  {
+    id: "supplier-withholding", group: "Dues & money", who: "board",
+    q: "How much tax do we withhold from suppliers, and what is a 2307?",
+    keys: ["withholding", "ewt", "expanded withholding", "2307", "supplier", "contractor", "vendor", "professional fee", "agency fee", "payables", "bills to pay"],
+    answer: "When Skyland pays a supplier it withholds part of the payment and sends it to BIR: usually 2% for services and contractors (including the security and janitorial agency's fee), 5% for rent, and 10% for professional fees (15% for firms paid over ₱720,000 a year). Ordinary goods aren't withheld unless BIR names Skyland a top withholding agent. The base excludes 12% VAT. The supplier gets a BIR Form 2307 showing what was withheld, so they can claim it as a credit.",
+    steps: ["Every bill on the Accounting page shows the withholding and the net to pay.", "2307s go out by the 20th after each quarter; the monthly amounts go to BIR on 0619-E and 1601-EQ.", "The accountant confirms each supplier's rate once, when the supplier is set up."],
+    sources: [{ label: "BIR RR 2-98 Sec. 2.57.2, as amended by RR 11-2018" }, { label: "NIRC Sec. 252 (penalty for not issuing certificates)" }],
+    link: { href: "/accounting?tab=bills", label: "Bills to pay" },
+  },
+  {
+    id: "dhsud-or-sec", group: "Dues & money", who: "board",
+    q: "Do we register with DHSUD (HLURB) or the SEC?",
+    keys: ["dhsud", "hlurb", "hsac", "registration", "annual report", "sec", "general information sheet", "gis", "afs"],
+    answer: "Skyland is a condominium corporation, so it is registered with the SEC and files its audited financial statements and its General Information Sheet (within 30 days after the AGM) there. DHSUD registration and annual reports are for homeowners' associations under RA 9904. Disputes about a condominium's management can still go to the Human Settlements Adjudication Commission (HSAC).",
+    steps: ["Corporate secretary: file the GIS within 30 days after the AGM.", "Treasurer: file the audited statements on the SEC's schedule for Skyland's registration number."],
+    sources: [RCC, { label: "RA 9904 (Magna Carta for Homeowners and Homeowners' Associations)" }, { label: "RA 11201 (DHSUD and HSAC)" }],
+    link: { href: "/accounting", label: "Accounting & compliance" },
+  },
+  {
+    id: "building-up-to-date", group: "Dues & money", who: "owner",
+    q: "Is the building up to date on its taxes, remittances and permits?",
+    keys: ["up to date", "taxes paid", "permits valid", "remitted", "sss of the guards", "philhealth of staff", "fire safety certificate", "fsic", "business permit", "bayad ba ang buwis", "late remittance", "hindi nire-remit"],
+    answer: "Building management tracks every tax return, government remittance and permit on a shared calendar with the filing proof, and the board sees it all. Anything late goes to the Finance & audit committee, and anything seriously late or with a big penalty goes to the board. Owners can ask to see the records behind the financial statements.",
+    steps: ["Ask me \"Is the building up to date on its filings?\" for the current status.", "If you think something wasn't paid or filed, tell me and I'll raise it to the Finance & audit committee."],
+    sources: [{ ...RCC, label: "RA 11232 Secs. 73-74 (members' right to inspect records)" }],
+    escalate: "board",
   },
 
   /* ---------------- Repairs & renovation ---------------- */

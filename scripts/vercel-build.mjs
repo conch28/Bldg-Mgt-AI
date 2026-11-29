@@ -23,5 +23,6 @@ if (!env.DATABASE_URL) {
   run("npx tsx prisma/legal-sync.ts"); // legal library + template house rules for Ask AI
   if (env.DEMO_MODE !== "0") { env.SEED_ALLOW_PRODUCTION = "1"; env.SEED_IF_EMPTY = "1"; run("npx tsx prisma/seed.ts"); }
   else run("npx tsx prisma/bootstrap.ts"); // production: building + first admin only, never sample data
+  if (env.DEMO_MODE !== "0") run("npx tsx prisma/finance-sync.ts"); // demo supplier bills and filing history, only into empty tables
 }
 run("npx next build");

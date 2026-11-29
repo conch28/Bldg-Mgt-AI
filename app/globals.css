@@ -1544,3 +1544,10 @@ details.navgroup.fold>nav{display:flex;flex-direction:column;gap:2px}
   .mtop .demo-switch{flex-basis:100%;order:5}
 }
 .card.kpi{display:flex;flex-direction:column;gap:2px;color:inherit}.card.kpi.on{outline:2px solid var(--accent)}
+/* Accounting & compliance */
+.dl-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.dl-row:first-of-type{border-top:0}
+.dl-ico{font-size:20px;line-height:1.2;flex:none;width:26px;text-align:center}
+.dl-month{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:600;margin:12px 0 2px}
+.dl-route{margin-top:4px;font-size:13px;background:var(--bad-soft);border-radius:8px;padding:6px 9px}
+.dl-more summary{cursor:pointer;margin-top:2px}

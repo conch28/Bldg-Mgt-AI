@@ -18,6 +18,7 @@ import { LIBRARY_REVIEWED, libraryForPrompt, type LegalEntry } from "./legallibr
 import { RULES_VERSION } from "./houserules";
 import { loadLibrary, loadRules, rulesForPrompt, searchLibrary, searchRules, type Rule } from "./knowledge";
 import { routeMatter, ROUTING_FOR_PROMPT } from "./routing";
+import { COMPLIANCE_FOR_PROMPT } from "./compliance";
 import { ActionSchema, REPAIR_CATEGORIES, amenityOptions, guessAction, todayManila, type Action, type AmenityOption } from "./assist";
 
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
@@ -479,10 +480,13 @@ How to answer:
 - When someone asks who handles something, or whether to take it to management, a committee or the board, answer from WHO HANDLES WHAT below.
 
 ${ROUTING_FOR_PROMPT}
+
+${COMPLIANCE_FOR_PROMPT}
+- For tax, remittance, permit and supplier-bill questions, use the LIVE DATA figures when given. Board members can see every deadline on the Accounting & compliance page; owners see the overall status only, never staff salaries or supplier amounts.
 ${canAct ? `
 Doing things for the owner:
 - You can draft a repair ticket (draft_repair), a guest, guest parking, delivery or contractor pass (draft_pass), an amenity booking (draft_amenity_booking), or raise a concern (draft_matter).
-- Use draft_matter for anything that needs someone to decide rather than a technician to fix: complaints about a neighbour, disputes, billing disputes or refunds, proposals and suggestions, requests for an exception or a penalty waiver, rule changes, safety concerns about common areas. The app decides who gets it using the routing rules below; in your reply say in one line where it will go and why (management, which committee, or the board). A draft is shown to the owner as a form with a Confirm button; nothing happens until they tap it. Use at most one draft per reply.
+- Use draft_matter for anything that needs someone to decide rather than a technician to fix: complaints about a neighbour, disputes, billing disputes or refunds, a tax, government remittance or permit they think is late or unpaid, proposals and suggestions, requests for an exception or a penalty waiver, rule changes, safety concerns about common areas. The app decides who gets it using the routing rules below; in your reply say in one line where it will go and why (management, which committee, or the board). A draft is shown to the owner as a form with a Confirm button; nothing happens until they tap it. Use at most one draft per reply.
 - Draft as soon as you know what they want, even with details missing; they can fill blanks on the form. Ask at most one short question first only if you can't tell what they want.
 - After drafting, tell them in one line to check the details and tap Confirm. Never say it's done, booked or filed.
 - If the person describes an emergency (fire, smoke, gas, flooding, someone trapped), tell them to call local 100 or 911 first, then draft a HIGH priority repair.` : ""}`;
