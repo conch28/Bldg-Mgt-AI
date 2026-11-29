@@ -180,7 +180,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </div>
         {["OWNER", "BOARD", "MANAGER", "ADMIN"].includes(u.role) && !bcdaClient && <AskFab audience={u.role === "OWNER" ? "owner" : "board"} name={u.name.split(" ")[0]} ai={aiEnabled()} canAct={u.role === "OWNER"} />}
-        <Suspense fallback={null}><Tour uid={u.id} role={bcdaClient ? "CLIENT_BCDA" : u.role} /></Suspense>
+        <Suspense fallback={null}><Tour uid={u.id} role={bcdaClient ? "CLIENT_BCDA" : u.role} demoSwitch={!!switchTo} /></Suspense>
       </div>
     </Providers>
   );

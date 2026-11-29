@@ -1,18 +1,20 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CARDS, TIPS, type Step } from "@/lib/tour";
+import { CARDS, DEMO_CARD, TIPS, type Step } from "@/lib/tour";
 
-const KEY = (uid: string) => `bmai-tour-v2-${uid}`;
+const KEY = (uid: string) => `bmai-tour-v3-${uid}`;
 const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
 const find = (sel: string) => { try { return Array.from(document.querySelectorAll(sel)).find(visible) ?? null; } catch { return null; } };
 
 /** Welcome cards on first sign-in (per user, per device), plus optional spotlight tips on key screens. */
-export default function Tour({ uid, role }: { uid: string; role: string }) {
+export default function Tour({ uid, role, demoSwitch = false }: { uid: string; role: string; demoSwitch?: boolean }) {
   const path = usePathname();
   const params = useSearchParams();
   const router = useRouter();
-  const cards = CARDS[role] ?? CARDS.OWNER;
+  const base = CARDS[role] ?? CARDS.OWNER;
+  // Shared Skyland demo: tell people up front how to see the other side.
+  const cards = demoSwitch ? [base[0], DEMO_CARD, ...base.slice(1)] : base;
   const tips = TIPS[path];
   const [card, setCard] = useState<number | null>(null);
   const [spot, setSpot] = useState<{ steps: (Step & { el: Element })[]; i: number } | null>(null);

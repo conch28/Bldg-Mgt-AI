@@ -33,7 +33,7 @@ export default function Nav({ items, tabs, user, building, signOutTo = "/login",
   const [more, setMore] = useState(false);
   // People who came in through a shared demo link (/skyland) go back to it when they sign out.
   const out = () => { let to = signOutTo; try { to = sessionStorage.getItem("demo-entry") || signOutTo; } catch {} signOut({ callbackUrl: to }); };
-  // Demo only: jump straight to the other Skyland role (owner <-> board) in one tap.
+  // Demo only: an always-visible "Viewing as Owner | Board" switch. One tap, no sign-out.
   const [swapping, setSwapping] = useState(false);
   const swap = async () => {
     if (!switchTo || swapping) return;
@@ -41,7 +41,16 @@ export default function Nav({ items, tabs, user, building, signOutTo = "/login",
     const r = await signIn("credentials", { email: switchTo.email, redirect: false });
     if (r?.ok) window.location.href = "/"; else setSwapping(false);
   };
-  const swapBtn = switchTo ? <button type="button" className="switch-role" onClick={swap} disabled={swapping}><span aria-hidden="true">{switchTo.emoji}</span><span><b>{swapping ? "Switching…" : switchTo.label}</b><small>Demo: see the app as the other role</small></span><span aria-hidden="true" className="chev">⇄</span></button> : null;
+  const isBoard = user.role === "BOARD";
+  const demoSwitch = switchTo ? (
+    <div className="demo-switch" role="group" aria-label="Demo: switch view">
+      <span className="ds-l">{swapping ? "Switching…" : "Demo · viewing as"}</span>
+      <span className="ds-seg">
+        <button type="button" className={!isBoard ? "on" : ""} aria-pressed={!isBoard} disabled={swapping} onClick={isBoard ? swap : undefined}>🏠 Owner</button>
+        <button type="button" className={isBoard ? "on" : ""} aria-pressed={isBoard} disabled={swapping} onClick={!isBoard ? swap : undefined}>⭐ Board</button>
+      </span>
+    </div>
+  ) : null;
   const [q, setQ] = useState("");
   useEffect(() => { setMore(false); setQ(""); }, [path]);
   useEffect(() => { document.body.style.overflow = more ? "hidden" : ""; }, [more]);
@@ -93,10 +102,10 @@ export default function Nav({ items, tabs, user, building, signOutTo = "/login",
     <>
       <aside className="side">
         <Link href="/" className="brand" style={{ textDecoration: "none" }}><Logo /><div><b>Building Mgt AI</b><small>{building}</small></div></Link>
+        {demoSwitch}
         {items.length > 8 && search}
         {sideList}
-        {swapBtn && <div style={{ marginTop: "auto", padding: "0 4px 10px" }}>{swapBtn}</div>}
-        <div className="userbox" style={swapBtn ? undefined : { marginTop: "auto" }}>
+        <div className="userbox" style={{ marginTop: "auto" }}>
           <ThemeSwitch />
           <span><b>{user.name}</b><br />{user.role === "LANDLORD" ? "building owner" : user.role === "CLIENT" ? "client demo" : user.role.toLowerCase()} · <Link href="/account" style={{ color: "inherit" }}>Account</Link></span>
           <button className="signout" onClick={out}>Sign out</button>
@@ -106,6 +115,7 @@ export default function Nav({ items, tabs, user, building, signOutTo = "/login",
       <header className="mtop">
         <Link href="/" className="brand" style={{ textDecoration: "none" }} aria-label="Home"><Logo /><div><b>{building || "Building Mgt AI"}</b><small>Building Mgt AI</small></div></Link>
         {user.role === "OWNER" && <Link href="/sos" className="sos-btn" aria-label="Emergency SOS">SOS</Link>}
+        {demoSwitch}
       </header>
 
       <nav className="tabbar" aria-label="Main">
@@ -123,7 +133,6 @@ export default function Nav({ items, tabs, user, building, signOutTo = "/login",
         <div className="sheet-wrap" onClick={() => setMore(false)}>
           <div className="sheet" id="more-sheet" role="dialog" aria-label="All pages" onClick={(e) => { e.stopPropagation(); if ((e.target as HTMLElement).closest("a")) setMore(false); }}>
             <div className="sheet-grip" />
-            {swapBtn}
             {search}
             {sheetList}
             <div className="sheet-foot">

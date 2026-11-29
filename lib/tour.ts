@@ -60,6 +60,8 @@ export const CARDS: Record<string, Card[]> = {
   ],
 };
 
+export const DEMO_CARD: Card = { icon: "🔁", t: "This is a demo: try both sides", b: "At the very top of every screen there's a switch: 🏠 Owner | ⭐ Board. Tap it anytime to see the app as a unit owner or as the board. One tap, no password." };
+
 export const TIPS: Record<string, Step[]> = {
   "/green/map": [
     { s: ".cm-modes", t: "Pick a layer", b: "Buildings shows each building's type. Energy now and Water colour every building by use, with glowing flows. Rankings lists the biggest users and biggest savers. Solar, Carbon and Alerts do what they say." },
@@ -71,6 +73,7 @@ export const TIPS: Record<string, Step[]> = {
     { s: ".cm-alerts", t: "What the AI caught", b: "Tap an alert to fly to it and read what the AI did about it." },
   ],
   "/home": [
+    { s: ".demo-switch", t: "Switch views anytime", b: "This is a demo. Tap Board to see what the board sees, and Owner to come back." },
     { s: ".ask-fab", t: "Your AI helper", b: "Tap the smiling face anytime, on any page. Ask, or tell it what you need done." },
     { s: ".status-card", t: "Your dues at a glance", b: "How much is due and when. Tap Pay now to settle and get your receipt." },
     { s: "nav.actions", t: "The four basics", b: "Report a problem, pay dues, make a guest pass, book an amenity." },
@@ -85,6 +88,7 @@ export const TIPS: Record<string, Step[]> = {
     { s: nav("/comms"), t: "Resident updates", b: "AI drafts announcements. Nothing is sent until you approve it." },
   ],
   "/board": [
+    { s: ".demo-switch", t: "Switch views anytime", b: "This is a demo. Tap Owner to see the app as a unit owner, and Board to come back." },
     { s: ".ask-fab", t: "Your AI helper", b: "Tap the smiling face anytime. Ask for today's summary, a number, or what the law says." },
     { s: ".brief-card", t: "What needs you", b: "The AI briefing: signatures waiting, escalations and red flags, most urgent first." },
     { s: nav("/procurement"), t: "Approvals", b: "Purchases waiting for your sign-off show a badge here." },
