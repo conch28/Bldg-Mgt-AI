@@ -134,7 +134,7 @@ const FOLD: Record<string, string[]> = { OWNER: ["Community", "Rules & safety"],
 const TABS: Record<string, Tab[]> = {
   OWNER: [{ href: "/home", label: "Home", icon: "home" }, { href: "/my", label: "Bills", icon: "card" }, { href: "/ask", label: "Ask AI", icon: "spark" }],
   BOARD: [{ href: "/board", label: "Home", icon: "home" }, { href: "/procurement", label: "Approvals", icon: "cart" }, { href: "/ask", label: "Ask AI", icon: "spark" }],
-  MANAGER: [{ href: "/today", label: "Today", icon: "check" }, { href: "/work-orders", label: "Requests", icon: "wrench" }, { href: "/frontdesk", label: "Front desk", icon: "shield" }, { href: "/comms", label: "Updates", icon: "mega" }],
+  MANAGER: [{ href: "/today", label: "Today", icon: "check" }, { href: "/work-orders", label: "Repairs", icon: "wrench" }, { href: "/matters", label: "Concerns", icon: "chat" }, { href: "/ask", label: "Ask AI", icon: "spark" }],
   ADMIN: [{ href: "/today", label: "Today", icon: "check" }, { href: "/work-orders", label: "Requests", icon: "wrench" }, { href: "/comms", label: "Updates", icon: "mega" }, { href: "/admin/users", label: "Users", icon: "users" }],
   INVESTOR: [{ href: "/investor", label: "Snapshot", icon: "bars" }, { href: "/account", label: "Account", icon: "users" }],
   LANDLORD: [{ href: "/building-owner", label: "Overview", icon: "pulse" }, { href: "/account", label: "Account", icon: "users" }],
@@ -175,7 +175,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const tabs = (bcdaClient ? BCDA_TABS : TABS[u.role] ?? []).map((t) => ({ ...t, count: counts[t.href] || 0 }));
   // Skyland demo: one-tap switch between the unit owner and the board president.
   const em = u.email.toLowerCase();
-  const switchTo = !demoMode() ? undefined : em === "owner@skyland.test" ? { email: "president@skyland.test", label: "Switch to board view", emoji: "⭐" } : em === "president@skyland.test" ? { email: "owner@skyland.test", label: "Switch to unit owner view", emoji: "🏠" } : undefined;
+  const DEMO_ROLES = [{ role: "OWNER", email: "owner@skyland.test", label: "🏠 Owner" }, { role: "BOARD", email: "president@skyland.test", label: "⭐ Board" }, { role: "MANAGER", email: "manager@skyland.test", label: "🛠️ Admin" }];
+  const switchTo = demoMode() && DEMO_ROLES.some((r) => r.email === em) ? DEMO_ROLES : undefined;
   return (
     <Providers>
       <a href="#main" className="sr-only">Skip to content</a>

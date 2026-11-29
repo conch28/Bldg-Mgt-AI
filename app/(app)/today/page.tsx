@@ -5,7 +5,8 @@ import { PageHead, StatusTag } from "@/components/ui";
 import { overdueAccounts, slaStats } from "@/lib/metrics";
 import { sendDueScheduled } from "@/lib/comms";
 import { HappinessHero } from "@/components/Happiness";
-import Tip from "@/components/Tip";
+import AskBar from "@/components/AskBar";
+import { complianceSummary, dueText } from "@/lib/compliance";
 import { atRiskResidents } from "@/lib/happiness";
 import { peso, fmtDate, fmtTime, nowManila } from "@/lib/format";
 import BuildingTwin from "@/components/twin/BuildingTwin";
@@ -48,6 +49,10 @@ export default async function Today() {
     prisma.purchaseRequest.findMany({ where: { status: { in: ["PENDING", "APPROVED"] } }, select: { number: true, title: true, status: true, requestedBy: true } }),
     prisma.guardRound.count({ where: { startedAt: { gte: start, lt: end } } }),
   ]);
+  const [concerns, comp] = await Promise.all([
+    prisma.matter.findMany({ where: { level: "MANAGEMENT", status: { not: "RESOLVED" } }, orderBy: [{ urgent: "desc" }, { dueAt: "asc" }], select: { title: true, dueAt: true, urgent: true } }),
+    complianceSummary(u.buildingId).catch(() => null),
+  ]);
   const prep = weather.risk === "storm" || weather.risk === "rain";
   const prepOpen = prep ? await prisma.workOrder.findFirst({ where: { source: "Weather", status: { not: "DONE" } }, select: { number: true } }) : null;
   const mySign = toSign.filter((p) => (p.status === "PENDING" && p.requestedBy !== u.id) || p.status === "APPROVED");
@@ -72,47 +77,62 @@ export default async function Today() {
   ].sort((a, b) => (a.n === 0 ? 1 : 0) - (b.n === 0 ? 1 : 0));
   const done = todos.filter((t) => t.n === 0).length;
 
+  const lateConcerns = concerns.filter((m) => m.dueAt < now).length;
+  const nextDeadline = comp?.overdue[0] ?? comp?.soon[0] ?? comp?.next[0];
+  const quick = [
+    { href: "#list", icon: "✅", k: "To do today", v: `${todos.length - done}`, s: done === todos.length ? "All clear" : `${done} of ${todos.length} rows clear`, tone: todos.length - done ? "warn" : "ok" },
+    { href: "/work-orders", icon: "🛠️", k: "Open repairs", v: `${open.length}`, s: escalated.length ? `${escalated.length} escalated · ${breached.length} past deadline` : breached.length ? `${breached.length} past their deadline` : "All on time", tone: escalated.length || breached.length ? "bad" : "ok" },
+    { href: "/matters?view=MANAGEMENT", icon: "💬", k: "Resident concerns", v: `${concerns.length}`, s: concerns.length ? (lateConcerns ? `${lateConcerns} past reply date` : `Next: ${concerns[0].title.slice(0, 36)}`) : "None waiting on you", tone: lateConcerns ? "bad" : concerns.length ? "warn" : "ok" },
+    { href: "/accounting", icon: "🧾", k: "Tax & permit deadlines", v: comp ? `${comp.overdue.length + comp.soon.length}` : "–", s: nextDeadline ? `${nextDeadline.title}, ${dueText(nextDeadline)}` : "Nothing due soon", tone: comp?.overdue.length ? "bad" : comp?.soon.length ? "warn" : "ok" },
+  ];
+
   return (
     <>
       <PageHead title={`Today, ${now.toLocaleDateString("en-PH", { timeZone: "Asia/Manila", weekday: "long", month: "long", day: "numeric" })}`}
         sub={`${done} of ${todos.length} clear. Start at the top.`} />
       <main className="view">
-        <Tip id="mgr-today" title="Work top to bottom.">Each row is one kind of task, most urgent first. When a row says Clear, you're done with it. AI already drafted replies, updates and reminders for you to approve.</Tip>
-        <MorningBriefing />
-        <BuildingTwin data={twin} staff weather={weather} />
-        <div className="grid g-7-5">
-          <div className="stack">
-          <div className="card" data-tour="list"><h3>Your list</h3>
-            {todos.map((t) => (
-              <div className="todo" key={t.t}><div className={"n " + t.cls}>{t.n}</div>
-                <div style={{ minWidth: 0 }}><b>{t.t}</b><div className="hint" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.d}</div></div>
-                {t.n > 0 ? <Link href={t.href} className="btn sm pri">{t.cta}</Link> : <span className="tag t-ok" style={{ marginLeft: "auto" }}>Clear</span>}</div>))}
-          </div>
-          <EarlyWarnings canAct />
-          </div>
-          <div className="stack">
-            <WeatherCard w={weather} staff compact />
-            <HappinessHero compact />
-            <div className="card"><h3>Pulse</h3>
-              <div className="list" style={{ marginTop: 6 }}>
-                <div className="li"><span className="tag t-acc">Tickets</span><div>{open.length} open · {sla.pct.toFixed(0)}% closed on time (30 days)</div></div>
-                <div className="li"><span className="tag t-ok">Payments</span><div>{paidToday._count} today · {peso(Number(paidToday._sum.amount ?? 0))}</div></div>
-                <div className="li"><span className="tag t-mut">Satisfaction</span><div>{sla.rating ? sla.rating.toFixed(1) + "★ from " + sla.ratedCount + " ratings" : "No ratings yet"}</div></div>
-              </div>
-            </div>
-            <details className="card more"><summary><h3 style={{ display: "inline" }}>In the building today</h3><span className="hint" style={{ marginLeft: 8 }}>{amen.length + passes.length}</span></summary>
-              <div className="list" style={{ marginTop: 6 }}>
-                {amen.map((b) => <div className="li" key={b.id}><span className="tag t-acc">{fmtTime(b.start)}</span><div>{b.amenity.name} · Unit {b.unit.code}{b.guests ? ` · ${b.guests} guests` : ""}</div></div>)}
-                {passes.map((p) => <div className="li" key={p.id}><span className="tag t-mut">{p.kind.toLowerCase()}</span><div>{p.name} → {p.unit.code}{p.checkedIn ? " · arrived" : ""}</div></div>)}
-                {!amen.length && !passes.length && <div className="hint">No bookings or expected visitors today.</div>}
-              </div>
-            </details>
-            <FixLeaderboard />
-            <div className="card"><h3>Oldest open tickets</h3>
-              <div className="list" style={{ marginTop: 6 }}>{open.slice(0, 4).map((w) => <div className="li" key={w.id}><StatusTag s={w.status} /><div>WO-{w.number} · {w.title}<div className="hint">{w.location} · since {fmtDate(w.createdAt)}</div></div></div>)}</div>
-            </div>
-          </div>
+        <nav className="admin-quick" aria-label="Your day">{quick.map((q) => (
+          <Link key={q.k} href={q.href} className={"card aq " + q.tone}><span className="aq-i" aria-hidden="true">{q.icon}</span><small>{q.k}</small><b>{q.v}</b><span className="hint">{q.s}</span></Link>))}
+        </nav>
+        <AskBar hint="“What's overdue?” · “Draft a water interruption notice”" />
+        <div className="card" data-tour="list" id="list"><h3>Your list</h3>
+          {todos.map((t) => (
+            <div className="todo" key={t.t}><div className={"n " + t.cls}>{t.n}</div>
+              <div style={{ minWidth: 0 }}><b>{t.t}</b><div className="hint" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.d}</div></div>
+              {t.n > 0 ? <Link href={t.href} className="btn sm pri">{t.cta}</Link> : <span className="tag t-ok" style={{ marginLeft: "auto" }}>Clear</span>}</div>))}
         </div>
+        <details className="more-detail">
+          <summary><b>More detail</b><span className="hint">AI briefing, live 3D building, weather, happiness, early warnings, today&apos;s bookings</span></summary>
+          <MorningBriefing />
+          <BuildingTwin data={twin} staff weather={weather} />
+          <div className="grid g-7-5">
+            <div className="stack">
+              <EarlyWarnings canAct />
+              <FixLeaderboard />
+            </div>
+            <div className="stack">
+              <WeatherCard w={weather} staff compact />
+              <HappinessHero compact />
+              <div className="card"><h3>Pulse</h3>
+                <div className="list" style={{ marginTop: 6 }}>
+                  <div className="li"><span className="tag t-acc">Tickets</span><div>{open.length} open · {sla.pct.toFixed(0)}% closed on time (30 days)</div></div>
+                  <div className="li"><span className="tag t-ok">Payments</span><div>{paidToday._count} today · {peso(Number(paidToday._sum.amount ?? 0))}</div></div>
+                  <div className="li"><span className="tag t-mut">Satisfaction</span><div>{sla.rating ? sla.rating.toFixed(1) + "★ from " + sla.ratedCount + " ratings" : "No ratings yet"}</div></div>
+                </div>
+              </div>
+              <div className="card"><h3>In the building today</h3>
+                <div className="list" style={{ marginTop: 6 }}>
+                  {amen.map((b) => <div className="li" key={b.id}><span className="tag t-acc">{fmtTime(b.start)}</span><div>{b.amenity.name} · Unit {b.unit.code}{b.guests ? ` · ${b.guests} guests` : ""}</div></div>)}
+                  {passes.map((p) => <div className="li" key={p.id}><span className="tag t-mut">{p.kind.toLowerCase()}</span><div>{p.name} → {p.unit.code}{p.checkedIn ? " · arrived" : ""}</div></div>)}
+                  {!amen.length && !passes.length && <div className="hint">No bookings or expected visitors today.</div>}
+                </div>
+              </div>
+              <div className="card"><h3>Oldest open tickets</h3>
+                <div className="list" style={{ marginTop: 6 }}>{open.slice(0, 4).map((w) => <div className="li" key={w.id}><StatusTag s={w.status} /><div>WO-{w.number} · {w.title}<div className="hint">{w.location} · since {fmtDate(w.createdAt)}</div></div></div>)}</div>
+              </div>
+            </div>
+          </div>
+        </details>
       </main>
     </>
   );

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 const ROLES: [string, string, string, string][] = [
   ["🏠", "I'm a unit owner", "Pay dues, report a problem, guest passes, and an AI helper that does it for you", "owner@skyland.test"],
   ["⭐", "I'm on the board", "Resident happiness, what needs your decision, approvals and the numbers", "president@skyland.test"],
+  ["🛠️", "I'm the building admin", "Today's to-do list, repairs, resident concerns, and tax and permit deadlines", "manager@skyland.test"],
 ];
 
 export default function SkylandDemo({ embed, qr, url }: { embed: boolean; qr: string; url: string }) {
@@ -23,7 +24,7 @@ export default function SkylandDemo({ embed, qr, url }: { embed: boolean; qr: st
           <div><b style={{ fontFamily: "var(--display)", fontSize: 18 }}>Skyland Plaza</b><small>Managed by Building Mgt AI</small></div>
         </div>
         <h1>The Skyland app, on your phone</h1>
-        <p>This is exactly what residents and the board will see. Tap a role inside the phone to try it, then flip between Owner and Board with the switch at the top. No password, and nothing you do here is real.</p>
+        <p>This is exactly what residents and the board will see. Tap a role inside the phone to try it, then flip between Owner, Board and Admin with the switch at the top. No password, and nothing you do here is real.</p>
         <ul className="sky-points">
           <li><span>😊</span><div><b>Just ask</b>Type or speak in English or Taglish. The AI checks balances, files repairs and books the pool.</div></li>
           <li><span>💚</span><div><b>Happier residents</b>Every resident's mood is tracked, and unhappy ones get a call within a day.</div></li>
@@ -67,7 +68,7 @@ function Pick() {
           </button>))}
         </div>
         {err && <div className="err" style={{ marginTop: 12 }}>{err}</div>}
-        <p className="hint" style={{ marginTop: 16, fontSize: 12.5 }}>A short tour starts when you sign in. Switch between owner and board anytime with the Owner | Board switch at the top.</p>
+        <p className="hint" style={{ marginTop: 16, fontSize: 12.5 }}>A short tour starts when you sign in. Switch between Owner, Board and Admin anytime with the switch at the top.</p>
       </div>
     </div>
   );
