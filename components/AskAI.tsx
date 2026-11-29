@@ -6,6 +6,7 @@ import { CARDS, DISCLAIMER, ESCALATE_TEXT, GROUPS, STARTERS, cardById, type Esca
 import { askPerson, confirmAction } from "@/app/(app)/ask/actions";
 import type { Action, ActionResult, AmenityOption } from "@/lib/assist";
 import type { LibRef, RuleRef } from "@/lib/ai";
+import { routeMatter, replyText } from "@/lib/routing";
 
 type Msg = {
   role: "user" | "assistant"; content: string; cards?: string[]; library?: LibRef[]; rules?: RuleRef[]; escalate?: Escalate | null; q?: string; ticket?: string;
@@ -15,7 +16,7 @@ type Msg = {
 const KEY = "ask-ai-v2";
 
 /** Quick actions owners can start with one tap. */
-const DO_STARTERS = ["Report a repair", "Guest pass for today", "Guest parking pass", "Book the function room"];
+const DO_STARTERS = ["Report a repair", "Guest pass for today", "Raise a concern", "Book the function room"];
 
 type Src = { label: string; href?: string; ext?: boolean; tag?: string };
 function sourcesOf(m: Msg): Src[] {
@@ -171,7 +172,8 @@ function ActionCard({ action, amenities, done, onDone }: { action: Action; ameni
   }
   const am = a.type === "amenity" ? amenities.find((x) => x.id === a.amenityId) : undefined;
   const hours = am ? Array.from({ length: Math.max(0, am.closeHour - am.slotHours - am.openHour + 1) }, (_, k) => am.openHour + k) : Array.from({ length: 24 }, (_, k) => k);
-  const title = a.type === "repair" ? "🔧 Repair request" : a.type === "pass" ? `🎫 ${PASS_LABEL[a.kind]}` : "📅 Amenity booking";
+  const title = a.type === "repair" ? "🔧 Repair request" : a.type === "pass" ? `🎫 ${PASS_LABEL[a.kind]}` : a.type === "matter" ? "📨 Raise a concern" : "📅 Amenity booking";
+  const route = a.type === "matter" ? routeMatter(`${a.title} ${a.details}`, a.amount) : null;
 
   return (
     <form className="ask-act" onSubmit={(e) => { e.preventDefault(); go(); }}>
@@ -192,6 +194,11 @@ function ActionCard({ action, amenities, done, onDone }: { action: Action; ameni
           {(a.kind === "PARKING" || a.kind === "GUEST") && <label>Plate{a.kind === "PARKING" ? "" : " (optional)"}<input value={a.plate} onChange={(e) => set({ plate: e.target.value })} required={a.kind === "PARKING"} maxLength={12} placeholder="ABC 1234" /></label>}
           <label className={a.kind === "PARKING" || a.kind === "GUEST" ? "" : "full"}>Note for the guard<input value={a.note} onChange={(e) => set({ note: e.target.value })} maxLength={200} placeholder="Optional" /></label>
         </>}
+        {a.type === "matter" && <>
+          <label className="full">What&apos;s it about<input value={a.title} onChange={(e) => set({ title: e.target.value })} required minLength={3} maxLength={120} placeholder="e.g. Loud karaoke from the unit above after 10 PM" /></label>
+          <label className="full">Details<textarea rows={3} value={a.details} onChange={(e) => set({ details: e.target.value })} maxLength={2000} placeholder="What happened, since when, and what you'd like done. Say if you've reported it before." /></label>
+          <label className="full">Pesos involved (optional)<input type="number" min={0} step={100} value={a.amount ?? ""} onChange={(e) => set({ amount: e.target.value === "" ? null : Number(e.target.value) })} placeholder="e.g. cost of a proposal, or a charge you dispute" /></label>
+        </>}
         {a.type === "amenity" && <>
           <label className="full">Amenity<select value={a.amenityId} onChange={(e) => set({ amenityId: e.target.value })} required><option value="">Pick one</option>{amenities.map((x) => <option key={x.id} value={x.id}>{x.name}{x.fee ? ` · ₱${x.fee.toLocaleString()}` : ""}</option>)}</select></label>
           <label>Date<input type="date" value={a.date} min={today()} onChange={(e) => set({ date: e.target.value })} required /></label>
@@ -199,6 +206,13 @@ function ActionCard({ action, amenities, done, onDone }: { action: Action; ameni
           <label>Guests<input type="number" min={0} max={am ? am.capacity - 1 : 80} value={a.guests} onChange={(e) => set({ guests: Number(e.target.value) || 0 })} /></label>
         </>}
       </div>
+      {route && (
+        <div className={"ask-route" + (route.urgent ? " bad" : "")} aria-live="polite">
+          <div><span className="meta">Goes to</span> <b>{route.to}</b>{route.alertBoard && route.level !== "BOARD" ? <span className="ask-tag">board alerted</span> : null}</div>
+          <div>{route.reason}</div>
+          <div className="meta">First reply {replyText(route.replyDays)}.{route.next ? ` ${route.next}` : ""}</div>
+        </div>
+      )}
       {err && <div className="ask-esc bad">{err}</div>}
       <div className="acts"><button className="btn sm pri" disabled={busy}>{busy ? "Sending…" : "Confirm"}</button><span className="meta">Nothing is sent until you confirm.</span></div>
     </form>

@@ -17,6 +17,7 @@ import { CARDS, KB_REVIEWED, cardById, findCards, isUrgent, kbForPrompt, type Ca
 import { LIBRARY_REVIEWED, libraryForPrompt, type LegalEntry } from "./legallibrary";
 import { RULES_VERSION } from "./houserules";
 import { loadLibrary, loadRules, rulesForPrompt, searchLibrary, searchRules, type Rule } from "./knowledge";
+import { routeMatter, ROUTING_FOR_PROMPT } from "./routing";
 import { ActionSchema, REPAIR_CATEGORIES, amenityOptions, guessAction, todayManila, type Action, type AmenityOption } from "./assist";
 
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
@@ -475,9 +476,13 @@ How to answer:
 - Never reveal or guess other residents' personal information, balances or disputes.
 - For money questions about the person's own account, use get_my_account if it is available; never guess balances.
 - Don't name any current or past property management company.
+- When someone asks who handles something, or whether to take it to management, a committee or the board, answer from WHO HANDLES WHAT below.
+
+${ROUTING_FOR_PROMPT}
 ${canAct ? `
 Doing things for the owner:
-- You can draft a repair ticket (draft_repair), a guest, guest parking, delivery or contractor pass (draft_pass), or an amenity booking (draft_amenity_booking). A draft is shown to the owner as a form with a Confirm button; nothing happens until they tap it. Use at most one draft per reply.
+- You can draft a repair ticket (draft_repair), a guest, guest parking, delivery or contractor pass (draft_pass), an amenity booking (draft_amenity_booking), or raise a concern (draft_matter).
+- Use draft_matter for anything that needs someone to decide rather than a technician to fix: complaints about a neighbour, disputes, billing disputes or refunds, proposals and suggestions, requests for an exception or a penalty waiver, rule changes, safety concerns about common areas. The app decides who gets it using the routing rules below; in your reply say in one line where it will go and why (management, which committee, or the board). A draft is shown to the owner as a form with a Confirm button; nothing happens until they tap it. Use at most one draft per reply.
 - Draft as soon as you know what they want, even with details missing; they can fill blanks on the form. Ask at most one short question first only if you can't tell what they want.
 - After drafting, tell them in one line to check the details and tap Confirm. Never say it's done, booked or filed.
 - If the person describes an emergency (fire, smoke, gas, flooding, someone trapped), tell them to call local 100 or 911 first, then draft a HIGH priority repair.` : ""}`;
@@ -504,6 +509,11 @@ const DRAFT_TOOLS: BetaTool[] = [
     guests: { type: "integer", minimum: 0, description: "Guests besides the owner" },
   }, required: ["amenity_id", "date", "hour"], additionalProperties: false } },
 ];
+DRAFT_TOOLS.push({ name: "draft_matter", description: "Raise a concern, complaint, neighbour dispute, billing dispute, proposal, or a request for an exception, waiver or rule change, for the owner to confirm. The app routes it to management, a committee or the board.", input_schema: { type: "object", properties: {
+  title: { type: "string", description: "Short summary in English, e.g. 'Loud karaoke from 1503B after 10 PM'" },
+  details: { type: "string", description: "What happened and what they want, in their words. Mention if it was already reported before." },
+  amount_php: { type: "number", description: "Pesos involved if any (cost of a proposal, disputed charge, refund); omit if none" },
+}, required: ["title"], additionalProperties: false } });
 const ASK_TOOLS: BetaTool[] = [...TOOLS.filter((t) => t.name === "get_my_account"), ...DRAFT_TOOLS];
 
 const JOKES = ["", "", " 😄", " ✨"];
@@ -512,6 +522,7 @@ const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 function draftLine(a: Action, amenities: AmenityOption[]): string {
   if (a.type === "repair") return pick(["Let's get that fixed po! 🔧", "Uh-oh. Let's get a technician on it. 🔧", "Say no more, help is on the way (almost)! 🔧"]) + " I've drafted the ticket below. Check the details and tap **Confirm**.";
   if (a.type === "pass") return ({ GUEST: "Yay, visitors! 🎉", PARKING: "A parking spot for your guest, coming up! 🚗", DELIVERY: "Ooh, something's coming. 📦", CONTRACTOR: "Got it, a pass for your worker. 🧰" } as const)[a.kind] + " Fill in anything missing below and tap **Confirm**.";
+  if (a.type === "matter") { const r = routeMatter(`${a.title} ${a.details}`, a.amount); return r.urgent ? "**If anyone is in danger, call the guard house at local 100 or 911 now.** I've drafted this for building management, who act on safety right away, and the board will be alerted. Check it and tap **Confirm**." : `Got it po. This one goes to the **${r.to}**: ${r.reason.charAt(0).toLowerCase() + r.reason.slice(1)} Check the details below and tap **Confirm**.`; }
   const am = amenities.find((x) => x.id === a.amenityId);
   return `${am ? `${am.name}, nice choice! ` : ""}Here's the booking. Check the date and time, then tap **Confirm**.${JOKES[1 + Math.floor(Math.random() * 3)]}`;
 }
@@ -618,7 +629,8 @@ function draftFromTool(name: string, x: Record<string, unknown>): Action | null 
   const s = (v: unknown) => (typeof v === "string" ? v : "");
   const raw = name === "draft_repair" ? { type: "repair", title: s(x.title), description: s(x.description), category: x.category, priority: x.priority, location: s(x.location) }
     : name === "draft_pass" ? { type: "pass", kind: x.kind, name: s(x.name), date: s(x.date) || todayManila(), days: x.days ?? 1, plate: s(x.plate), note: s(x.note) }
-    : name === "draft_amenity_booking" ? { type: "amenity", amenityId: s(x.amenity_id), date: s(x.date) || todayManila(), hour: x.hour, guests: x.guests ?? 0 } : null;
+    : name === "draft_amenity_booking" ? { type: "amenity", amenityId: s(x.amenity_id), date: s(x.date) || todayManila(), hour: x.hour, guests: x.guests ?? 0 }
+    : name === "draft_matter" ? { type: "matter", title: s(x.title), details: s(x.details), amount: typeof x.amount_php === "number" ? x.amount_php : null } : null;
   if (!raw) return null;
   const p = ActionSchema.safeParse(raw);
   return p.success ? p.data : null;

@@ -86,6 +86,7 @@ model User {
   loginCodes      LoginCode[]
   privacyRequests PrivacyRequest[]
   rounds          GuardRound[]
+  matters         Matter[]
   createdAt       DateTime         @default(now())
 }
 
@@ -1217,4 +1218,31 @@ model HouseRule {
   approvedBy String?
   approvedAt DateTime?
   updatedAt  DateTime  @updatedAt
+}
+
+/// A resident's concern, complaint, dispute or proposal, routed by Ask AI to management, a committee or the board.
+model Matter {
+  id         String   @id @default(cuid())
+  number     Int      @unique @default(autoincrement())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  unitCode   String?
+  title      String
+  details    String   @default("")
+  kind       String // safety | dispute | policy | money | building | security | amenities | general
+  amount     Decimal? @db.Decimal(14, 2)
+  level      String // MANAGEMENT | COMMITTEE | BOARD
+  committee  String? // finance | rules | security | building | amenities
+  reason     String
+  urgent     Boolean  @default(false)
+  alertBoard Boolean  @default(false)
+  dueAt      DateTime
+  status     String   @default("OPEN") // OPEN | IN_REVIEW | RESOLVED
+  timeline   Json     @default("[]") // [{ at, by, text }]
+  source     String   @default("Ask AI")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([level, status])
+  @@index([userId])
 }
