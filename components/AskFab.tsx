@@ -9,6 +9,8 @@ export default function AskFab(props: { audience: "owner" | "board"; name: strin
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => { setOpen(false); }, [path]);
+  // Any "Ask AI" bar on a page opens this same helper.
+  useEffect(() => { const o = () => setOpen(true); addEventListener("open-ask", o); return () => removeEventListener("open-ask", o); }, []);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };

@@ -10,6 +10,7 @@ import type { LibRef, RuleRef } from "@/lib/ai";
 type Msg = {
   role: "user" | "assistant"; content: string; cards?: string[]; library?: LibRef[]; rules?: RuleRef[]; escalate?: Escalate | null; q?: string; ticket?: string;
   action?: Action; amenities?: AmenityOption[]; done?: ActionResult;
+  links?: { label: string; href: string }[]; next?: string[];
 };
 const KEY = "ask-ai-v2";
 
@@ -30,7 +31,28 @@ export default function AskAI({ audience, name, ai, canAct = false, compact = fa
   const [text, setText] = useState(""); const [busy, setBusy] = useState(false);
   const [group, setGroup] = useState<Group | null>(null);
   const [open, setOpen] = useState<number | null>(null);
+  const [hello, setHello] = useState<{ hello: string | null; starters: string[] } | null>(null);
+  const [listening, setListening] = useState(false);
+  const [canTalk, setCanTalk] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const rec = useRef<{ stop: () => void } | null>(null);
+
+  // A personal hello: what's due, what's in progress, what needs a signature.
+  useEffect(() => { fetch("/api/ask").then((r) => r.json()).then((j) => setHello(j)).catch(() => {}); }, []);
+  useEffect(() => { const w = window as unknown as Record<string, unknown>; setCanTalk(!!(w.SpeechRecognition || w.webkitSpeechRecognition)); }, []);
+
+  // Talk instead of type (Chrome, Edge, Safari). English or Filipino, whatever the phone is set to.
+  function talk() {
+    if (listening) { rec.current?.stop(); return; }
+    const w = window as unknown as Record<string, new () => { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void }>;
+    const R = w.SpeechRecognition || w.webkitSpeechRecognition; if (!R) return;
+    const r = new R(); r.lang = navigator.language?.startsWith("fil") || navigator.language?.startsWith("tl") ? "fil-PH" : "en-PH"; r.interimResults = true;
+    let said = "";
+    r.onresult = (e) => { said = Array.from(e.results).map((x) => x[0].transcript).join(" "); setText(said); };
+    r.onend = () => { setListening(false); rec.current = null; if (said.trim()) send(said); };
+    r.onerror = () => { setListening(false); rec.current = null; };
+    rec.current = r; setListening(true); r.start();
+  }
 
   // The conversation lives in this tab only; nothing about it is saved on the server.
   // The page and the top-right helper share it, so a chat started in one continues in the other.
@@ -45,7 +67,7 @@ export default function AskAI({ audience, name, ai, canAct = false, compact = fa
     try {
       const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: t, history }) });
       const j = await r.json();
-      setMsgs((m) => [...m, j.reply ? { role: "assistant", content: j.reply, cards: j.cards, library: j.library, rules: j.rules, escalate: j.escalate, q: t, action: j.action, amenities: j.amenities } : { role: "assistant", content: j.error ?? "Something went wrong." }]);
+      setMsgs((m) => [...m, j.reply ? { role: "assistant", content: j.reply, cards: j.cards, library: j.library, rules: j.rules, escalate: j.escalate, q: t, action: j.action, amenities: j.amenities, links: j.links, next: j.next } : { role: "assistant", content: j.error ?? "Something went wrong." }]);
     } catch { setMsgs((m) => [...m, { role: "assistant", content: "I couldn't reach the server. Please check your connection." }]); }
     setBusy(false);
   }
@@ -58,7 +80,8 @@ export default function AskAI({ audience, name, ai, canAct = false, compact = fa
   }
 
   const setDone = (i: number, done: ActionResult) => setMsgs((all) => all.map((x, k) => (k === i ? { ...x, done } : x)));
-  const starters = canAct ? DO_STARTERS.concat(STARTERS[audience].slice(0, 2)) : STARTERS[audience];
+  const [browse, setBrowse] = useState(false);
+  const starters = (hello?.starters?.length ? hello.starters : canAct ? DO_STARTERS.slice(0, 3) : STARTERS[audience].slice(0, 3));
   const inGroup = group ? CARDS.filter((c) => c.group === group).sort((a, b) => Number(b.who === audience) - Number(a.who === audience)) : [];
 
   return (
@@ -68,10 +91,11 @@ export default function AskAI({ audience, name, ai, canAct = false, compact = fa
       </div>
       <div className="msgs" ref={box}>
         <div className="msg ai">
-          Hi {name}! 👋 I&apos;m your Skyland helper. Ask me anything about living here{audience === "board" ? " or running the corporation" : ""}: dues, repairs, neighbours, pets, renting, your rights, meetings. I&apos;ll show the rule or law behind each answer.{canAct ? " I can also book things for you: repairs, guest and parking passes, amenities. You just tap Confirm." : ""} Pwede po in English or Tagalog. 🙂
+          {hello?.hello ? <Markdown text={hello.hello} /> : <>Hi {name}! 👋 I&apos;m your Skyland helper. Ask me anything about living here{audience === "board" ? " or running the corporation" : ""}.</>}
+          <div style={{ marginTop: 6 }}>{canAct ? "I can check your balance, book things and file repairs for you. " : "I know the building's numbers, the house rules and condo law. "}Type or tap the mic, in English or Tagalog. 🙂</div>
           <div className="meta">{DISCLAIMER}</div>
         </div>
-        {msgs.length === 0 && (
+        {msgs.length === 0 && browse && (
           <div className="ask-topics" aria-label="Topics">
             {GROUPS.map((g) => <button key={g} type="button" className={"chip" + (group === g ? " on" : "")} onClick={() => setGroup(group === g ? null : g)} aria-expanded={group === g}>{g}</button>)}
           </div>
@@ -89,13 +113,15 @@ export default function AskAI({ audience, name, ai, canAct = false, compact = fa
               <Markdown text={m.content} />
               {m.action && <ActionCard action={m.action} amenities={m.amenities ?? []} done={m.done} onDone={(d) => setDone(i, d)} />}
               {m.escalate && <div className={"ask-esc" + (m.escalate === "emergency" ? " bad" : "")}>{ESCALATE_TEXT[m.escalate]}</div>}
+              {m.links?.length ? <div className="acts">{m.links.map((l) => <Link key={l.href} href={l.href} className="btn sm pri">{l.label} ›</Link>)}</div> : null}
               {src.length > 0 && (
                 <div className="ask-src">
                   <button type="button" className="ask-src-t" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>📖 Sources ({src.length})</button>
                   {open === i && <ul>{src.map((s) => <li key={s.label}>{s.href ? (s.ext ? <a href={s.href} target="_blank" rel="noreferrer">{s.label}</a> : <Link href={s.href}>{s.label}</Link>) : s.label}{s.tag && <span className="ask-tag">{s.tag}</span>}</li>)}</ul>}
                 </div>
               )}
-              {m.q && !m.action && (
+              {i === msgs.length - 1 && !busy && m.next?.length ? <div className="ask-next">{m.next.map((n) => <button key={n} type="button" className="chip" onClick={() => send(n)}>{n}</button>)}</div> : null}
+              {m.q && !m.action && !m.links?.length && (
                 <div className="acts">
                   {m.cards?.map((id) => cardById(id)?.link).filter((l, k, a) => l && a.findIndex((x) => x?.href === l.href) === k).slice(0, 2).map((l) => <Link key={l!.href} href={l!.href} className="btn sm">{l!.label}</Link>)}
                   {m.escalate === "emergency" && <Link href="/sos" className="btn sm" style={{ color: "var(--bad)" }}>SOS</Link>}
@@ -108,9 +134,10 @@ export default function AskAI({ audience, name, ai, canAct = false, compact = fa
         })}
         {busy && <div className="msg ai typing"><i /><i /><i /></div>}
       </div>
-      <div className="sugg">{starters.map((s) => <button key={s} className="chip" type="button" onClick={() => send(s)}>{s}</button>)}</div>
+      {msgs.length === 0 && <div className="sugg">{starters.map((s) => <button key={s} className="chip" type="button" onClick={() => send(s)}>{s}</button>)}<button type="button" className={"chip ghost" + (browse ? " on" : "")} onClick={() => setBrowse(!browse)} aria-expanded={browse}>📚 {browse ? "Hide topics" : "Browse topics"}</button></div>}
       <form className="composer" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" placeholder={canAct ? "Ask, or say “book a guest pass for Sat”…" : "Ask about dues, rules, your rights…"} aria-label="Your question" maxLength={2000} />
+        <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" placeholder={listening ? "Listening…" : canAct ? "Ask anything, e.g. “book the pool Saturday”" : "Ask anything, e.g. “what needs my approval?”"} aria-label="Your question" maxLength={2000} />
+        {canTalk && <button type="button" className={"mic" + (listening ? " on" : "")} onClick={talk} aria-label={listening ? "Stop listening" : "Speak your question"} title="Speak">{listening ? "■" : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3" /></svg>}</button>}
         <button aria-label="Ask" disabled={busy}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
       </form>
     </div>

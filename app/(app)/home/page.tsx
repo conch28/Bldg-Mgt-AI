@@ -5,7 +5,7 @@ import { PageHead, StatusTag } from "@/components/ui";
 import { Icon } from "@/components/Nav";
 import { PulseCard } from "@/components/Happiness";
 import { InstallApp } from "@/components/Pwa";
-import Tip from "@/components/Tip";
+import AskBar from "@/components/AskBar";
 import { peso, fmtDate, fmtDateTime, monthLong, nowManila } from "@/lib/format";
 import { WeatherCard } from "@/components/Weather";
 import { getWeather } from "@/lib/weather";
@@ -18,10 +18,6 @@ const ACTIONS = [
   { href: "/my", icon: "card", t: "Pay dues" },
   { href: "/passes", icon: "pass", t: "Guest pass" },
   { href: "/amenities", icon: "cal", t: "Book amenity" },
-  { href: "/property", icon: "key", t: "Rent or sell" },
-  { href: "/moving", icon: "box", t: "Moving" },
-  { href: "/community", icon: "store", t: "Marketplace" },
-  { href: "/ask", icon: "spark", t: "Ask AI" },
 ];
 
 const clip = (t: string) => (t.length > 170 ? t.slice(0, 170) + "…" : t);
@@ -77,7 +73,6 @@ export default async function Home({ searchParams }: { searchParams: { thanks?: 
       <main className="view">
         {searchParams.thanks && <div className="okmsg">{Number(searchParams.thanks) <= 2 ? "Salamat po for telling us. Your property manager will reach out to you today." : "Salamat po! Your feedback goes straight to the board."}</div>}
         {storm && <Link href="/typhoon" className="card storm-home" style={{ textDecoration: "none", color: "inherit" }}><span style={{ fontSize: 30 }} aria-hidden="true">{storm.phase === "CHECKIN" ? "🙋" : "🌀"}</span><div><b>{storm.phase === "CHECKIN" ? `${storm.name} has passed. Are you OK po? Tap to check in.` : `Typhoon mode is on for ${storm.name}.`}</b><div className="hint">{storm.phase === "CHECKIN" ? "One tap: Safe, Damage, or I need help." : "See what to do now, and move your car from B2 to B1 if you can."}</div></div></Link>}
-        <Tip id="owner-home" title="Need anything? Just tap Help.">Type it like you'd text a friend, in English or Taglish. Repairs become tickets automatically, and you'll get updates by SMS.</Tip>
 
         <div className={"card status-card" + (due ? "" : " ok")}>
           <div><div className="k">{due ? (overdue ? "Overdue" : "Amount due") : "Dues"}</div><div className="v num">{due ? peso(due) : "All paid ✓"}</div>
@@ -85,7 +80,9 @@ export default async function Home({ searchParams }: { searchParams: { thanks?: 
           {due > 0 && <Link href="/my" className="btn">Pay now</Link>}
         </div>
 
-        <nav className="actions" aria-label="Quick actions">{acts.map((q) => (
+        <AskBar hint="“What's my balance?” · “Book the pool Saturday”" />
+
+        <nav className="actions four" aria-label="Quick actions">{acts.map((q) => (
           <Link key={q.href} href={q.href} className={"act " + (q.cls ?? "")}><span className="ti"><Icon name={q.icon} /></span><b>{q.t}</b>{q.badge ? <i className="badge">{q.badge}</i> : null}</Link>))}
         </nav>
 
@@ -95,25 +92,17 @@ export default async function Home({ searchParams }: { searchParams: { thanks?: 
 
         {needs.length > 0 && <>
           <div className="section-h"><h2>For you</h2></div>
-          <div className="card" style={{ paddingTop: 2, paddingBottom: 2 }}><div className="feed">{needs.slice(0, 5).map((r, i) => (
+          <div className="card" style={{ paddingTop: 2, paddingBottom: 2 }}><div className="feed">{needs.slice(0, 3).map((r, i) => (
             <Link key={i} href={r.href}><span className={"fi-i " + r.tone}><Icon name={r.icon} /></span><span className="fi-t"><b>{r.t}</b><span>{r.s}</span></span><span className="chev">›</span></Link>))}</div></div>
         </>}
 
-        {fixed.length > 0 && <>
-          <div className="section-h"><h2>Fixed around the building</h2><span className="hint">this week</span></div>
-          <div className="card fixed-card">
-            <div className="fixed-top"><b className="big num">{fixed.length}</b><span>common-area problems fixed in the last 7 days, {fixed.filter((w) => w.source === "Guard round").length} of them spotted by our guards on their rounds before anyone had to report them.</span></div>
-            <div className="feed">{fixed.slice(0, 4).map((w) => (
-              <div className="fixed-row" key={w.id}><span className="fi-i ok"><Icon name="check" /></span><span className="fi-t"><b>{w.title}</b><span>{w.location} · fixed {fmtDate(w.closedAt!)}{w.source === "Guard round" ? " · spotted on guard rounds" : ""}</span></span></div>))}</div>
-          </div>
-        </>}
+        {fixed.length > 0 && <div className="card fixed-line"><span className="fi-i ok"><Icon name="check" /></span><span><b>{fixed.length} common-area problems fixed this week</b>, {fixed.filter((w) => w.source === "Guard round").length} spotted by our guards before anyone had to report them.</span></div>}
 
         <div className="section-h"><h2>Building updates</h2><Link href="/updates">See all{unread ? ` (${unread} new)` : ""}</Link></div>
-        <div className="card" style={{ paddingTop: 2, paddingBottom: 2 }}><div className="feed">{updates.length ? updates.slice(0, 3).map((d) => (
+        <div className="card" style={{ paddingTop: 2, paddingBottom: 2 }}><div className="feed">{updates.length ? updates.slice(0, 2).map((d) => (
           <Link href="/updates" key={d.id}><span className={"fi-i " + (d.announcement.kind === "URGENT" ? "bad" : "acc")}><Icon name={d.announcement.kind === "URGENT" ? "alert" : "mega"} /></span>
             <span className="fi-t"><b>{!d.readAt && <span className="dot-new" aria-label="New" />}{d.announcement.title}</b><span>{clip((tl && d.announcement.bodyTl) || d.announcement.bodyEn)}</span></span><span className="chev">›</span></Link>)) : <div className="empty">No updates yet.</div>}</div></div>
 
-        {weather.risk === "ok" && <WeatherCard w={weather} resident compact />}
         <Link href={nextEvent ? "/neighbors?tab=events" : "/neighbors"} className="card" style={{ textDecoration: "none", color: "inherit", display: "flex", gap: 12, alignItems: "center" }}>
           <span style={{ fontSize: 26 }} aria-hidden="true">🏘️</span>
           <div style={{ flex: 1, minWidth: 0 }}><b>{nextEvent ? nextEvent.title : "Neighbours"}</b><div className="hint">{nextEvent ? `${nextEvent.startsAt.toLocaleString("en-PH", { timeZone: "Asia/Manila", weekday: "short", hour: "numeric", minute: "2-digit" })} · ${nextEvent.place} · ${nextEvent._count.rsvps} going` : "Say hi, join a group, or thank the staff."}</div></div>
