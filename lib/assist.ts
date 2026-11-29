@@ -11,6 +11,7 @@ import type { SessionUser } from "./auth";
 import { nowManila, fmtDateTime, fmtDate, TZ } from "./format";
 import { notifyUser } from "./comms";
 import { SLA_HOURS } from "./rounds";
+import { routeMatter, amountIn, addWorkingDays, replyText, type Route } from "./routing";
 
 export const PASS_KINDS = { GUEST: "Guest", PARKING: "Guest parking", DELIVERY: "Delivery", CONTRACTOR: "Contractor / worker", MOVE: "Move in / move out", STAY: "Short-stay guest (Airbnb)" } as const;
 export type PassKind = keyof typeof PASS_KINDS;
@@ -21,6 +22,7 @@ export const ActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("repair"), title: z.string().trim().min(3).max(120), description: z.string().trim().max(2000).default(""), category: z.enum(REPAIR_CATEGORIES).default("Other"), priority: z.enum(["LOW", "MEDIUM", "HIGH"]).default("MEDIUM"), location: z.string().trim().max(60).default("") }),
   z.object({ type: z.literal("pass"), kind: z.enum(["GUEST", "PARKING", "DELIVERY", "CONTRACTOR"]), name: z.string().trim().max(80).default(""), date: ymd, days: z.coerce.number().int().min(1).max(30).default(1), plate: z.string().trim().max(12).default(""), note: z.string().trim().max(200).default("") }),
   z.object({ type: z.literal("amenity"), amenityId: z.string().default(""), date: ymd, hour: z.coerce.number().int().min(0).max(23), guests: z.coerce.number().int().min(0).max(80).default(0) }),
+  z.object({ type: z.literal("matter"), title: z.string().trim().min(3).max(120), details: z.string().trim().max(2000).default(""), amount: z.coerce.number().min(0).max(1e9).nullable().default(null) }),
 ]);
 export type Action = z.infer<typeof ActionSchema>;
 export type ActionResult = { ok: true; message: string; href: string; ref: string } | { ok: false; error: string };
@@ -96,12 +98,34 @@ export async function bookSlot(user: SessionUser, p: { amenityId: string; date: 
   return { ok: true, ref: b.id, href: "/amenities", message: `Booked po! **${a.name}**, ${fmtDateTime(b.start)}${p.guests ? ` for you + ${p.guests}` : ""}.${fee ? ` ₱${fee.toLocaleString()} goes on your next statement.` : ""} See you there! 🎉` };
 }
 
+/** Raises a concern, complaint, dispute or proposal to whoever should handle it (lib/routing.ts). */
+export async function fileMatter(user: SessionUser, a: Extract<Action, { type: "matter" }>, source = "Ask AI"): Promise<ActionResult & { route?: Route }> {
+  const route = routeMatter(`${a.title} ${a.details}`, a.amount);
+  const unit = await ownerUnit(user.id);
+  const now = new Date();
+  const dueAt = addWorkingDays(now, route.replyDays);
+  const m = await prisma.matter.create({ data: {
+    userId: user.id, unitCode: unit?.code ?? null, title: a.title, details: a.details, kind: route.kind, amount: a.amount ?? amountIn(`${a.title} ${a.details}`),
+    level: route.level, committee: route.level === "MANAGEMENT" && route.kind !== "safety" && route.kind !== "dispute" ? null : route.committee,
+    reason: route.reason, urgent: route.urgent, alertBoard: route.alertBoard, dueAt, source,
+    timeline: [{ at: now.toISOString(), by: "Ask AI", text: `Sent to ${route.to}. ${route.reason}` }],
+  } });
+  await audit(user.id, "matter", `Raised M-${m.number} to ${route.to}: ${a.title}`);
+  if (route.alertBoard) {
+    const board = await prisma.user.findMany({ where: { role: "BOARD", active: true }, select: { id: true } });
+    for (const b of board) await notifyUser(b.id, `${route.urgent ? "Safety alert" : "For the board"}: M-${m.number}`, `${a.title}${unit ? ` (unit ${unit.code})` : ""}. ${route.reason}`, ["APP"]);
+  }
+  const when = route.urgent ? "Management is on it now" : `Expect a first reply ${replyText(route.replyDays)} (by ${fmtDate(dueAt)})`;
+  return { ok: true, route, ref: `M-${m.number}`, href: "/matters", message: `${route.urgent ? "**If anyone is in danger, call the guard house at local 100 or 911 now.** " : ""}Sent po! **M-${m.number}** is with the **${route.to}**. ${route.reason} ${when}. You can follow it on My concerns.` };
+}
+
 export async function runAction(user: SessionUser, raw: unknown): Promise<ActionResult> {
   const p = ActionSchema.safeParse(raw);
   if (!p.success) return { ok: false, error: "Some details are missing. Please check the form." };
   const a = p.data;
   if (a.type === "repair") return fileRepair(user, a);
   if (a.type === "pass") return issuePass(user, { kind: a.kind, name: a.name, date: a.date, days: a.days, plate: a.plate, note: a.note });
+  if (a.type === "matter") return fileMatter(user, a);
   return bookSlot(user, a);
 }
 
@@ -140,6 +164,7 @@ export function guessAction(q: string, amenities: AmenityOption[]): Action | nul
   if (has(t, ["delivery pass", "courier pass", "lalamove pass", "delivery rider"]) && (wants || t.includes("pass"))) return { type: "pass", kind: "DELIVERY", name: "", date, days: 1, plate: "", note: "" };
   if (has(t, ["contractor pass", "worker pass", "pass for my contractor", "pass for my worker"])) return { type: "pass", kind: "CONTRACTOR", name: "", date, days: 1, plate: "", note: "" };
   if (has(t, ["guest pass", "visitor pass", "pass for my guest", "pass for my visitor", "pass ng bisita", "gate pass for"]) || (wants && has(t, [" guest ", " bisita ", " visitor "]) && t.includes("pass"))) return { type: "pass", kind: "GUEST", name: "", date, days: 1, plate, note: "" };
+  if (raisesMatter(t)) return matterDraft(q);
   const am = amenities.find((a) => t.includes(a.name.toLowerCase()) || a.name.toLowerCase().split(/\s+/).some((w) => w.length > 3 && t.includes(` ${w} `)));
   if (am && has(t, ["book", "reserve", "booking", "pa-book", "pa book", "pabook", "pa-reserve"])) return { type: "amenity", amenityId: am.id, date, hour: hourIn(t) ?? Math.max(am.openHour, 10), guests: Number(t.match(/(\d+)\s*(guests|bisita|people|tao)/)?.[1] ?? 0) };
   const broken = ["leak", "tulo", "broken", "sira", "not working", "ayaw gumana", "clogged", "barado", "no water", "walang tubig", "no power", "brownout sa unit", "aircon", "repair", "ayusin", "fix my", "fix the", "technician"];
@@ -152,4 +177,15 @@ export function guessAction(q: string, amenities: AmenityOption[]): Action | nul
     return { type: "repair", title: generic ? "" : q.replace(/\s+/g, " ").trim().slice(0, 80), description: generic ? "" : q.trim(), category: cat, priority: high ? "HIGH" : "MEDIUM", location: "" };
   }
   return null;
+}
+
+/* ---------------- Concerns that need a decision, not a technician ---------------- */
+
+const RAISE = ["complain", "complaint", "reklamo", "concern", "raise", "i want to report my neighbor", "i want to report my neighbour", "propose", "proposal", "suggest", "petition", "appeal", "dispute", "waive", "waiver", "exception", "exempt", "change the rule", "change the house rule", "bring to the board", "board should", "committee", "overcharged", "refund", "noise", "maingay", "ingay", "kapitbahay", "neighbor", "neighbour", "harass"];
+/** True when the message is a concern, complaint, dispute, proposal or request for a decision. */
+export const raisesMatter = (t: string) => has(" " + t.toLowerCase() + " ", RAISE);
+export function matterDraft(q: string): Action {
+  const clean = q.replace(/\s+/g, " ").trim();
+  const generic = /^(raise|file|report|send)( a)? (concern|complaint|matter)$/i.test(clean);
+  return { type: "matter", title: generic ? "" : clean.slice(0, 100), details: generic ? "" : clean, amount: null };
 }
