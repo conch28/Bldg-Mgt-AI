@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CARDS, TIPS, type Step } from "@/lib/tour";
 
-const KEY = (uid: string) => `bmai-tour-v1-${uid}`;
+const KEY = (uid: string) => `bmai-tour-v2-${uid}`;
 const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
 const find = (sel: string) => { try { return Array.from(document.querySelectorAll(sel)).find(visible) ?? null; } catch { return null; } };
 

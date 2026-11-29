@@ -6,13 +6,14 @@
  * database operations this app owns. With no ANTHROPIC_API_KEY set, every
  * function falls back to deterministic templates so the app still works.
  */
+import { liveAnswer, factsForPrompt } from "./askdata";
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessageParam, BetaTool, BetaToolResultBlockParam, BetaToolUseBlock } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { prisma } from "./db";
 import { peso, fmtDate, monthLong, currentPeriod, nowManila } from "./format";
 import { budgetFor, collectionTrend, overdueAccounts, slaStats } from "./metrics";
 import type { SessionUser } from "./auth";
-import { KB_REVIEWED, cardById, findCards, isUrgent, kbForPrompt, type Card, type Escalate } from "./askkb";
+import { CARDS, KB_REVIEWED, cardById, findCards, isUrgent, kbForPrompt, type Card, type Escalate } from "./askkb";
 import { LIBRARY_REVIEWED, libraryForPrompt, type LegalEntry } from "./legallibrary";
 import { RULES_VERSION } from "./houserules";
 import { loadLibrary, loadRules, rulesForPrompt, searchLibrary, searchRules, type Rule } from "./knowledge";
@@ -447,6 +448,8 @@ export type RuleRef = { id: string; section: string; title: string; text: string
 export type AskAnswer = {
   reply: string; cards: string[]; library: LibRef[]; rules: RuleRef[]; escalate: Escalate | null; ai: boolean;
   action?: Action; amenities?: AmenityOption[];
+  /** Buttons to the right page, and follow-up questions shown as chips. */
+  links?: { label: string; href: string }[]; next?: string[];
 };
 
 const libRef = (e: LegalEntry): LibRef => ({ id: e.id, citation: e.citation, title: e.title, date: e.date, url: e.url, verified: e.verified });
@@ -544,14 +547,21 @@ async function fallbackAnswer(user: SessionUser, q: string, history: AskTurn[]):
 }
 
 export async function askAdvisor(user: SessionUser, question: string, history: AskTurn[]): Promise<AskAnswer> {
-  if (!aiEnabled()) return fallbackAnswer(user, question, history);
+  // Questions about the person's own account or the building's numbers get real figures straight from the database.
+  if (!isUrgent(question)) {
+    const live = await liveAnswer(user, question).catch(() => null);
+    if (live) return { reply: live.reply, links: live.links, next: live.next, cards: [], library: [], rules: [], escalate: null, ai: aiEnabled() };
+  }
+  if (!aiEnabled()) return withNext(await fallbackAnswer(user, question, history));
   const owner = user.role === "OWNER";
   const [units, rules, library, amenities] = await Promise.all([owner ? ownerUnits(user.id) : [], loadRules(), loadLibrary(), owner ? amenityOptions() : []]);
   const who = owner ? `a unit owner/resident, ${user.name}, unit(s) ${units.map((u) => u.code).join(", ") || "none linked"}`
     : user.role === "BOARD" ? `a board member (trustee) of the condominium corporation, ${user.name}` : `${user.name}, on the property management team`;
   const lastUser = [...history].reverse().find((h) => h.role === "user")?.content ?? "";
   const lib = searchLibrary(library, `${lastUser} ${question}`, 8);
+  const facts = await factsForPrompt(user);
   const system = `${ASK_SYSTEM(who, owner)}
+${facts ? `\nLIVE DATA for this person right now (use these exact figures; never guess others):\n${facts}\n` : ""}
 
 Today is ${nowManila().toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "full" })} (${todayManila()}).
 
@@ -575,7 +585,7 @@ ${libraryForPrompt(lib) || "(none matched)"}`;
     if (res.stop_reason === "refusal") return { reply: "Pasensya na po, I can't help with that here. Tap Talk to a person and the property manager will follow up.", cards: [], library: [], rules: [], escalate: "manager", ai: true };
     const uses = res.content.filter((b): b is BetaToolUseBlock => b.type === "tool_use");
     if (res.stop_reason !== "tool_use" || !uses.length) {
-      const out = shapeAnswer(textOf(res), question, rules, library);
+      const out = withNext(shapeAnswer(textOf(res), question, rules, library));
       return action ? { ...out, action, amenities, reply: out.reply || draftLine(action, amenities) } : out;
     }
     messages.push({ role: "assistant", content: res.content as any });
@@ -594,6 +604,14 @@ ${libraryForPrompt(lib) || "(none matched)"}`;
     messages.push({ role: "user", content: results });
   }
   return fallbackAnswer(user, question, history);
+}
+
+/** Two follow-up questions from the related knowledge cards, so the conversation can keep going with one tap. */
+function withNext(a: AskAnswer): AskAnswer {
+  if (a.next?.length || a.action) return a;
+  const seen = new Set(a.cards);
+  const next = a.cards.flatMap((id) => { const c = cardById(id); return c ? CARDS.filter((x) => x.group === c.group && !seen.has(x.id)).map((x) => x.q) : []; }).slice(0, 2);
+  return { ...a, next };
 }
 
 function draftFromTool(name: string, x: Record<string, unknown>): Action | null {

@@ -16,16 +16,16 @@ const MANAGER: Card[] = [
 
 export const CARDS: Record<string, Card[]> = {
   OWNER: [
-    { icon: "👋", t: "Welcome po to Skyland Plaza!", b: "Everything for your unit is in this app: dues, repairs, guests and building news. It takes about a minute to learn." },
-    { icon: "💳", t: "Dues, without the lines", b: "See what you owe, pay, and keep your receipts in one place. Tap Bills anytime." },
-    { icon: "📸", t: "Report a problem in seconds", b: "Take a photo and the AI fills in the details. You'll get updates until it's fixed." },
-    { icon: "🎟️", t: "Guests, help and safety", b: "Send guests a QR pass by Messenger or Viber. Ask the helpdesk anything, 24/7. In an emergency, tap SOS." },
+    { icon: "👋", t: "Welcome po to Skyland Plaza!", b: "Your building, in one simple app. Here are the only three things you need to know." },
+    { icon: "😊", t: "1. Just ask", b: "Tap the smiling face (top right) or “Ask AI”. Type or speak, in English or Taglish: “What's my balance?”, “May tulo sa CR”, “Guest pass for Saturday”. It does it for you." },
+    { icon: "🏠", t: "2. Home has the basics", b: "What you owe and four big buttons: report a problem, pay dues, guest pass, book an amenity." },
+    { icon: "☰", t: "3. Everything else is under More", b: "Voting, events, house rules, moving, pets and more. Type a word in “Find a page” to jump there. In an emergency, tap the red SOS." },
   ],
   BOARD: [
-    { icon: "👋", t: "Welcome to the board view", b: "See how Skyland is run without chasing reports. Everything here updates live." },
-    { icon: "💚", t: "Resident happiness first", b: "Scores from quick resident check-ins, what drives them, and who needs a follow-up call." },
-    { icon: "🧾", t: "Every peso, visible", b: "Collections, spending and the monthly report. Purchases above the limit wait for your sign-off." },
-    { icon: "🗳️", t: "Meetings on autopilot", b: "AI drafts the agenda and the minutes and tracks action items. AGM proxies and quorum are counted for you." },
+    { icon: "👋", t: "Welcome to the board view", b: "See how Skyland is run, live, without chasing reports. Three things to know." },
+    { icon: "📋", t: "1. Home tells you what needs you", b: "Resident happiness first, then a short AI briefing: signatures waiting, escalations and red flags. Everything else is folded under More detail." },
+    { icon: "✍️", t: "2. Approvals in one tap", b: "Spending above the limit waits for your sign-off, with the quotes compared side by side." },
+    { icon: "😊", t: "3. Ask AI anything", b: "“Give me today's summary”, “Who is behind on dues?”, “Can we post the delinquent list?”. Real numbers from the building, and the law behind each answer." },
   ],
   MANAGER,
   ADMIN: [
@@ -71,12 +71,11 @@ export const TIPS: Record<string, Step[]> = {
     { s: ".cm-alerts", t: "What the AI caught", b: "Tap an alert to fly to it and read what the AI did about it." },
   ],
   "/home": [
+    { s: ".ask-fab", t: "Your AI helper", b: "Tap the smiling face anytime, on any page. Ask, or tell it what you need done." },
     { s: ".status-card", t: "Your dues at a glance", b: "How much is due and when. Tap Pay now to settle and get your receipt." },
-    { s: 'a.act[href="/report"]', t: "Report a problem", b: "Snap a photo and the AI fills in the rest. You'll get updates until it's fixed." },
-    { s: 'a.act[href="/passes"]', t: "Guest passes", b: "Make a QR pass and send it by Messenger or Viber. The guard scans it at the lobby." },
-    { s: nav("/chat"), t: "Helpdesk, 24/7", b: "Ask anything po, in English or Taglish. Repairs become tickets on their own." },
+    { s: "nav.actions", t: "The four basics", b: "Report a problem, pay dues, make a guest pass, book an amenity." },
+    { s: `${more}, .side .navsearch`, t: "Everything else", b: "Voting, events, house rules and more. Type a word to find any page." },
     { s: `.mtop .sos-btn, ${nav("/sos")}`, t: "Emergency SOS", b: "For emergencies only. The guard and the manager are alerted right away." },
-    { s: `${more}, .side .userbox`, t: "Everything else", b: "Voting, events, documents and typhoon updates are here, together with your account." },
   ],
   "/today": [
     { s: ".brief", t: "Morning briefing", b: "Your AI summary of what changed and what needs you today." },
@@ -86,10 +85,10 @@ export const TIPS: Record<string, Step[]> = {
     { s: nav("/comms"), t: "Resident updates", b: "AI drafts announcements. Nothing is sent until you approve it." },
   ],
   "/board": [
-    { s: ".twin", t: "Live building", b: "Tap any unit or floor. Switch views to see repairs, happiness, occupancy, dues and energy." },
-    { s: nav("/happiness"), t: "Resident happiness", b: "Scores, what drives them, and who needs a follow-up." },
-    { s: nav("/procurement"), t: "Spending", b: "Purchases waiting for your sign-off show a badge here." },
-    { s: `${nav("/meetings")}, ${more}`, t: "Meetings & AGM", b: "AI-drafted agendas and minutes, action items and AGM proxies." },
+    { s: ".ask-fab", t: "Your AI helper", b: "Tap the smiling face anytime. Ask for today's summary, a number, or what the law says." },
+    { s: ".brief-card", t: "What needs you", b: "The AI briefing: signatures waiting, escalations and red flags, most urgent first." },
+    { s: nav("/procurement"), t: "Approvals", b: "Purchases waiting for your sign-off show a badge here." },
+    { s: `${more}, .side .navsearch`, t: "Everything else", b: "Meetings, reports, voting and more. Type a word to find any page." },
   ],
   "/frontdesk": [
     { s: '[data-tour="check"]', t: "Check a guest", b: "Scan the QR or type the code. Match the guest's face with the photo on the pass, then check them in." },

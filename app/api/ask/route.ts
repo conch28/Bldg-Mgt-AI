@@ -4,6 +4,7 @@ import { currentUser } from "@/lib/auth";
 import { askAdvisor } from "@/lib/ai";
 import { rateLimit } from "@/lib/ratelimit";
 import { captureError } from "@/lib/monitor";
+import { greeting } from "@/lib/askdata";
 
 const ALLOWED = ["OWNER", "BOARD", "MANAGER", "ADMIN"];
 const Body = z.object({
@@ -26,4 +27,12 @@ export async function POST(req: Request) {
     await captureError(e, { source: "api", path: "/api/ask", userId: user.id });
     return NextResponse.json({ error: "Ask AI is unavailable right now. Please try again, or tap Talk to a person." }, { status: 502 });
   }
+}
+
+/** A personal hello with a heads-up (dues, repairs, approvals) and three starter questions. */
+export async function GET() {
+  const user = await currentUser();
+  if (!user || !ALLOWED.includes(user.role)) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+  try { return NextResponse.json(await greeting(user)); }
+  catch { return NextResponse.json({ hello: null, starters: [] }); }
 }

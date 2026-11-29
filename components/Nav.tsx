@@ -31,6 +31,8 @@ const Logo = () => <div className="logo"><svg viewBox="0 0 24 24" fill="none" st
 export default function Nav({ items, tabs, user, building, signOutTo = "/login", fold = [] }: { items: NavItem[]; tabs: Tab[]; user: { name: string; role: string }; building: string; signOutTo?: string; fold?: string[] }) {
   const path = usePathname();
   const [more, setMore] = useState(false);
+  // People who came in through a shared demo link (/skyland) go back to it when they sign out.
+  const out = () => { let to = signOutTo; try { to = sessionStorage.getItem("demo-entry") || signOutTo; } catch {} signOut({ callbackUrl: to }); };
   const [q, setQ] = useState("");
   useEffect(() => { setMore(false); setQ(""); }, [path]);
   useEffect(() => { document.body.style.overflow = more ? "hidden" : ""; }, [more]);
@@ -87,14 +89,13 @@ export default function Nav({ items, tabs, user, building, signOutTo = "/login",
         <div className="userbox" style={{ marginTop: "auto" }}>
           <ThemeSwitch />
           <span><b>{user.name}</b><br />{user.role === "LANDLORD" ? "building owner" : user.role === "CLIENT" ? "client demo" : user.role.toLowerCase()} · <Link href="/account" style={{ color: "inherit" }}>Account</Link></span>
-          <button className="signout" onClick={() => signOut({ callbackUrl: signOutTo })}>Sign out</button>
+          <button className="signout" onClick={out}>Sign out</button>
         </div>
       </aside>
 
       <header className="mtop">
         <Link href="/" className="brand" style={{ textDecoration: "none" }} aria-label="Home"><Logo /><div><b>{building || "Building Mgt AI"}</b><small>Building Mgt AI</small></div></Link>
         {user.role === "OWNER" && <Link href="/sos" className="sos-btn" aria-label="Emergency SOS">SOS</Link>}
-        <Link href="/account" className="mavatar" aria-label="Account">{user.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</Link>
       </header>
 
       <nav className="tabbar" aria-label="Main">
@@ -119,7 +120,7 @@ export default function Nav({ items, tabs, user, building, signOutTo = "/login",
               <ThemeSwitch />
               <div className="row" style={{ justifyContent: "space-between" }}>
                 <span className="hint"><b style={{ color: "var(--fg)" }}>{user.name}</b> · {user.role.toLowerCase()}</span>
-                <span className="row"><Link href="/account" className="btn sm">Account</Link><button className="btn sm" onClick={() => signOut({ callbackUrl: signOutTo })}>Sign out</button></span>
+                <span className="row"><Link href="/account" className="btn sm">Account</Link><button className="btn sm" onClick={out}>Sign out</button></span>
               </div>
             </div>
           </div>

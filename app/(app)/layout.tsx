@@ -21,8 +21,7 @@ const ALL: Item[] = [
   { href: "/home", label: "Home", group: "Everyday", icon: "home", roles: O },
   { href: "/my", label: "Bills & dues", group: "Everyday", icon: "card", roles: O, kw: "pay balance utilities water electric soa gcash" },
   { href: "/report", label: "Report a problem", group: "Everyday", icon: "wrench", roles: O, kw: "repair leak broken aircon ticket photo" },
-  { href: "/ask", label: "Ask AI", group: "Everyday", icon: "spark", roles: O, kw: "rules rights law help question" },
-  { href: "/chat", label: "Helpdesk chat", group: "Everyday", icon: "chat", roles: O, kw: "message talk manager help" },
+  { href: "/ask", label: "Ask AI", group: "Everyday", icon: "spark", roles: O, kw: "rules rights law help question helpdesk chat message talk manager" },
   { href: "/updates", label: "Building updates", group: "Everyday", icon: "mega", roles: O, kw: "news announcements notices" },
   { href: "/passes", label: "Guest & delivery passes", group: "My unit", icon: "pass", roles: O, kw: "visitor parking stay airbnb contractor" },
   { href: "/amenities", label: "Book an amenity", group: "My unit", icon: "cal", roles: O, kw: "pool gym function room reserve" },
@@ -127,8 +126,8 @@ const BOARD_ITEMS: Item[] = [
 const FOLD: Record<string, string[]> = { OWNER: ["Community", "Rules & safety"], BOARD: ["Building", "Residents", "Checks & records", "Demo views"] };
 // Bottom tab bar on phones: four destinations per role plus "More".
 const TABS: Record<string, Tab[]> = {
-  OWNER: [{ href: "/home", label: "Home", icon: "home" }, { href: "/my", label: "Bills", icon: "card" }, { href: "/ask", label: "Ask AI", icon: "spark" }, { href: "/passes", label: "Passes", icon: "pass" }],
-  BOARD: [{ href: "/board", label: "Overview", icon: "pulse" }, { href: "/happiness", label: "Happiness", icon: "heart" }, { href: "/procurement", label: "Approvals", icon: "cart" }, { href: "/ask", label: "Ask AI", icon: "spark" }],
+  OWNER: [{ href: "/home", label: "Home", icon: "home" }, { href: "/my", label: "Bills", icon: "card" }, { href: "/ask", label: "Ask AI", icon: "spark" }],
+  BOARD: [{ href: "/board", label: "Home", icon: "home" }, { href: "/procurement", label: "Approvals", icon: "cart" }, { href: "/ask", label: "Ask AI", icon: "spark" }],
   MANAGER: [{ href: "/today", label: "Today", icon: "check" }, { href: "/work-orders", label: "Requests", icon: "wrench" }, { href: "/frontdesk", label: "Front desk", icon: "shield" }, { href: "/comms", label: "Updates", icon: "mega" }],
   ADMIN: [{ href: "/today", label: "Today", icon: "check" }, { href: "/work-orders", label: "Requests", icon: "wrench" }, { href: "/comms", label: "Updates", icon: "mega" }, { href: "/admin/users", label: "Users", icon: "users" }],
   INVESTOR: [{ href: "/investor", label: "Snapshot", icon: "bars" }, { href: "/account", label: "Account", icon: "users" }],

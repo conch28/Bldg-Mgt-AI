@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import Tip from "@/components/Tip";
+import AskBar from "@/components/AskBar";
 import { PageHead, Kpi } from "@/components/ui";
-import { Icon } from "@/components/Nav";
 import { LineChart } from "@/components/charts";
 import { HappinessHero } from "@/components/Happiness";
 import BuildingTwin from "@/components/twin/BuildingTwin";
@@ -40,10 +39,11 @@ export default async function Board() {
     <>
       <PageHead title="Today at Skyland" sub={`Board view · ${nowManila().toLocaleDateString("en-PH", { timeZone: "Asia/Manila", dateStyle: "full" })}`} />
       <main className="view">
-        <Tip id="board-overview" title="Your building at a glance.">What needs you is at the top. Got a question about the law or the house rules? Tap the smiling face at the top right.</Tip>
         <HappinessHero />
-        <div className="card">
+        <AskBar hint="“What needs my approval?” · “Can we post the delinquent list?”" />
+        <div className="card brief-card">
             <div className="cardhead"><div><span className="ai-badge">AI briefing</span><h3 style={{ marginTop: 6 }}>What needs you today</h3></div></div>
+            <input type="checkbox" id="brief-all" className="brief-toggle" />
             <div className="list">
               {toSign > 0 && <div className="li"><span className="dot" style={{ background: "var(--warn)" }} /><div><b>{toSign} spending request{toSign > 1 ? "s" : ""} waiting for your signature.</b> <Link href="/procurement" style={{ color: "var(--accent)" }}>Review and sign</Link></div></div>}
               {myOverdue > 0 && <div className="li"><span className="dot" style={{ background: "var(--warn)" }} /><div><b>{myOverdue} record{myOverdue > 1 ? "s" : ""} overdue</b> from the team, escalated to the board. <Link href="/tasks" style={{ color: "var(--accent)" }}>See who owes what</Link></div></div>}
@@ -56,11 +56,8 @@ export default async function Board() {
               {flags.length > 0 && <div className="li"><span className="dot" style={{ background: flags.some((f) => f.level === "high") ? "var(--bad)" : "var(--warn)" }} /><div><b>{flags.length} spending red flag{flags.length > 1 ? "s" : ""}</b>, {peso(flags.reduce((s, f) => s + f.atStake, 0))} at stake. Top: {flags[0].title}. <Link href="/procurement?tab=controls" style={{ color: "var(--accent)" }}>Review</Link></div></div>}
               <div className="li good-news"><span className="dot" style={{ background: "var(--ok)" }} /><div><b>Good news:</b> {peso(saved.total)} saved this year (<Link href="/advisor" style={{ color: "var(--accent)" }}>more ways</Link>) · {sla.closed} repairs closed in 30 days, {sla.pct.toFixed(0)}% on time, rated {sla.rating.toFixed(1)}/5 · {monthLabel(currentPeriod())} dues {novPct.toFixed(0)}% collected, {overdue.filter((o) => o.days > 60).length} units over 60 days late.</div></div>
             </div>
+            <label htmlFor="brief-all" className="brief-more"><span className="m">Show everything</span><span className="l">Show less</span></label>
           </div>
-        <div className="board-quick">
-          {[["/procurement", "cart", "Approve spending", toSign], ["/reports", "bars", "Reports & AI board report", 0], ["/meetings", "cal", "Meetings & AGM", 0], ["/ask", "spark", "Ask AI", 0]].map(([h, i, t, n]) => (
-            <Link key={h as string} href={h as string} className="act"><span className="ti"><Icon name={i as string} /></span><b>{t}</b>{n ? <i className="badge">{n}</i> : null}</Link>))}
-        </div>
         <div className="grid g4">
           <Kpi k={`${monthLong(closed)} collections`} v={`${last?.rate.toFixed(1) ?? "–"}%`} d={first && last ? <span className={last.rate >= first.rate ? "up" : "down"}>{last.rate >= first.rate ? "▲" : "▼"} {Math.abs(last.rate - first.rate).toFixed(1)} pts in 12 months</span> : null} />
           <Kpi k="Open work orders" v={openWO} d={<><span className="up">{sla.pct.toFixed(0)}% on time</span> · {escalated.length} escalated</>} />
