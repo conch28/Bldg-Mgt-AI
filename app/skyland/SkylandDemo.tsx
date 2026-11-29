@@ -67,7 +67,7 @@ function Pick() {
           </button>))}
         </div>
         {err && <div className="err" style={{ marginTop: 12 }}>{err}</div>}
-        <p className="hint" style={{ marginTop: 16, fontSize: 12.5 }}>A short tour starts when you sign in. You can switch roles anytime: More → Sign out.</p>
+        <p className="hint" style={{ marginTop: 16, fontSize: 12.5 }}>A short tour starts when you sign in. To switch between owner and board anytime, tap More, then the switch button at the top.</p>
       </div>
     </div>
   );

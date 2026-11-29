@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { signIn, signOut } from "next-auth/react";
 import ThemeSwitch from "./ThemeSwitch";
 
 export type NavItem = { href: string; label: string; group: string; icon: string; count?: number; kw?: string };
@@ -28,11 +28,20 @@ export function Icon({ name, size = 17 }: { name: string; size?: number }) {
 }
 const Logo = () => <div className="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><path d="M4 21V8l6-4v17M10 21V10l8 3v8M2 21h20M7 10v.01M7 13v.01M7 16v.01M14 15v.01M14 18v.01" /></svg></div>;
 
-export default function Nav({ items, tabs, user, building, signOutTo = "/login", fold = [] }: { items: NavItem[]; tabs: Tab[]; user: { name: string; role: string }; building: string; signOutTo?: string; fold?: string[] }) {
+export default function Nav({ items, tabs, user, building, signOutTo = "/login", fold = [], switchTo }: { items: NavItem[]; tabs: Tab[]; user: { name: string; role: string }; building: string; signOutTo?: string; fold?: string[]; switchTo?: { email: string; label: string; emoji: string } }) {
   const path = usePathname();
   const [more, setMore] = useState(false);
   // People who came in through a shared demo link (/skyland) go back to it when they sign out.
   const out = () => { let to = signOutTo; try { to = sessionStorage.getItem("demo-entry") || signOutTo; } catch {} signOut({ callbackUrl: to }); };
+  // Demo only: jump straight to the other Skyland role (owner <-> board) in one tap.
+  const [swapping, setSwapping] = useState(false);
+  const swap = async () => {
+    if (!switchTo || swapping) return;
+    setSwapping(true);
+    const r = await signIn("credentials", { email: switchTo.email, redirect: false });
+    if (r?.ok) window.location.href = "/"; else setSwapping(false);
+  };
+  const swapBtn = switchTo ? <button type="button" className="switch-role" onClick={swap} disabled={swapping}><span aria-hidden="true">{switchTo.emoji}</span><span><b>{swapping ? "Switching…" : switchTo.label}</b><small>Demo: see the app as the other role</small></span><span aria-hidden="true" className="chev">⇄</span></button> : null;
   const [q, setQ] = useState("");
   useEffect(() => { setMore(false); setQ(""); }, [path]);
   useEffect(() => { document.body.style.overflow = more ? "hidden" : ""; }, [more]);
@@ -86,7 +95,8 @@ export default function Nav({ items, tabs, user, building, signOutTo = "/login",
         <Link href="/" className="brand" style={{ textDecoration: "none" }}><Logo /><div><b>Building Mgt AI</b><small>{building}</small></div></Link>
         {items.length > 8 && search}
         {sideList}
-        <div className="userbox" style={{ marginTop: "auto" }}>
+        {swapBtn && <div style={{ marginTop: "auto", padding: "0 4px 10px" }}>{swapBtn}</div>}
+        <div className="userbox" style={swapBtn ? undefined : { marginTop: "auto" }}>
           <ThemeSwitch />
           <span><b>{user.name}</b><br />{user.role === "LANDLORD" ? "building owner" : user.role === "CLIENT" ? "client demo" : user.role.toLowerCase()} · <Link href="/account" style={{ color: "inherit" }}>Account</Link></span>
           <button className="signout" onClick={out}>Sign out</button>
@@ -113,6 +123,7 @@ export default function Nav({ items, tabs, user, building, signOutTo = "/login",
         <div className="sheet-wrap" onClick={() => setMore(false)}>
           <div className="sheet" id="more-sheet" role="dialog" aria-label="All pages" onClick={(e) => { e.stopPropagation(); if ((e.target as HTMLElement).closest("a")) setMore(false); }}>
             <div className="sheet-grip" />
+            {swapBtn}
             {search}
             {sheetList}
             <div className="sheet-foot">

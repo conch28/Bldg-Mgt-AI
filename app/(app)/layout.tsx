@@ -166,11 +166,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const items = (bcdaClient ? BCDA_ITEMS : u.role === "BOARD" ? BOARD_ITEMS : ALL.filter((i) => i.roles.includes(u.role))).map(({ roles, ...i }) => ({ ...i, count: counts[i.href] || 0 }));
   items.push({ href: `${homeFor(u.role)}?tour=1`, label: "App tour", group: "Help", icon: "spark", count: 0 });
   const tabs = (bcdaClient ? BCDA_TABS : TABS[u.role] ?? []).map((t) => ({ ...t, count: counts[t.href] || 0 }));
+  // Skyland demo: one-tap switch between the unit owner and the board president.
+  const em = u.email.toLowerCase();
+  const switchTo = !demoMode() ? undefined : em === "owner@skyland.test" ? { email: "president@skyland.test", label: "Switch to board view", emoji: "⭐" } : em === "president@skyland.test" ? { email: "owner@skyland.test", label: "Switch to unit owner view", emoji: "🏠" } : undefined;
   return (
     <Providers>
       <a href="#main" className="sr-only">Skip to content</a>
       <div className="app">
-        <Nav items={items} tabs={tabs} fold={bcdaClient ? [] : FOLD[u.role] ?? []} user={{ name: u.name, role: u.role }} signOutTo={bcdaClient ? "/bcda?out=1" : "/login"} building={bcdaClient ? BCDA_NAME : u.role === "CLIENT" ? SITES[siteForEmail(u.email) ?? "ncc"].name : b?.name ?? ""} />
+        <Nav switchTo={switchTo} items={items} tabs={tabs} fold={bcdaClient ? [] : FOLD[u.role] ?? []} user={{ name: u.name, role: u.role }} signOutTo={bcdaClient ? "/bcda?out=1" : "/login"} building={bcdaClient ? BCDA_NAME : u.role === "CLIENT" ? SITES[siteForEmail(u.email) ?? "ncc"].name : b?.name ?? ""} />
         <div className="main" id="main">
           {isStaff && sos > 0 && <Link href="/sos" className="sos-banner" role="alert"><b>SOS</b> {sos} emergency alert{sos > 1 ? "s" : ""} need{sos > 1 ? "" : "s"} a response now. Tap to open.</Link>}
           {overdue > 0 && u.role !== "BOARD" && <Link href="/tasks" className="overdue-banner"><b>{overdue} record{overdue > 1 ? "s" : ""} overdue.</b> Tap to enter {overdue > 1 ? "them" : "it"} now.</Link>}

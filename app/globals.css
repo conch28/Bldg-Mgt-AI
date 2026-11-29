@@ -1528,3 +1528,14 @@ details.navgroup.fold>nav{display:flex;flex-direction:column;gap:2px}
 .role.big{min-height:84px;font-family:var(--body,inherit)}
 .role small{font-family:var(--body,inherit);font-weight:400;line-height:1.35;letter-spacing:0}
 @media (max-width:1060px){.sky-stage{gap:32px}.sky-side{max-width:340px}.sky-side h1{font-size:28px}}
+/* v6: demo role switch (owner <-> board) */
+.switch-role{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1.5px solid var(--accent);background:var(--accent-soft);color:var(--fg);font:inherit;cursor:pointer;flex:none}
+.switch-role>span:first-child{font-size:22px}
+.switch-role b{display:block;font-family:var(--display);font-size:15px}
+.switch-role small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.switch-role span:nth-child(2){flex:1;min-width:0}
+.switch-role .chev{font-size:20px;color:var(--accent)}
+.switch-role:disabled{opacity:.7}
+.side .switch-role{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}
+.side .switch-role small{color:rgba(255,255,255,.65)}
+.side .switch-role .chev{color:#fff}
