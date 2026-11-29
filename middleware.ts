@@ -12,7 +12,7 @@ const RULES: [RegExp, string[]][] = [
   [/^\/green(\/|$)/, ["CLIENT", "BOARD", "MANAGER", "ADMIN"]],
   [/^\/admin/, ["ADMIN"]],
   [/^\/(board|scorecard|happiness)/, ["BOARD", "MANAGER", "ADMIN"]],
-  [/^\/(work-orders|collections|comms|maintenance|vendors|reports)/, ["BOARD", "MANAGER", "ADMIN"]],
+  [/^\/(work-orders|collections|comms|maintenance|vendors|reports|accounting)/, ["BOARD", "MANAGER", "ADMIN"]],
   [/^\/today/, ["MANAGER", "ADMIN"]],
   [/^\/data\/assets\/(?!(qr|import)$)[^/]+$/, ["BOARD", "MANAGER", "ADMIN", "GUARD"]], // asset QR pages: guards scan to report faults
   [/^\/data(\/|$)/, ["BOARD", "MANAGER", "ADMIN"]],
