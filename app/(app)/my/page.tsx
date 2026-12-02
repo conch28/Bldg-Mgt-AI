@@ -37,6 +37,7 @@ export default async function My({ searchParams }: { searchParams: { paid?: stri
     <>
       <PageHead title="Bills & dues" sub="Pay in seconds with GCash, Maya or card. Receipts are saved here." />
       <main className="view">
+        <Link href="/protection" className="tip" role="note" style={{ marginBottom: 12, textDecoration: "none", color: "inherit" }}><div>🚫💵 <b>Staff never accept cash.</b> Your dues go straight to Skyland&apos;s bank. If anyone asks you for cash, please tell us. <span style={{ color: "var(--accent)" }}>How your money is protected</span></div></Link>
         {searchParams.paid && <div className="okmsg">Payment received. Thank you! Your receipt is in Payments below.</div>}
         <div className={"card status-card" + (due ? "" : " ok")}>
           <div style={{ flex: 1, minWidth: 180 }}><div className="k">{due ? (overdue ? "Overdue" : "Amount due") : "Dues"}</div><div className="v num">{due ? peso(due) : "All paid ✓"}</div>
@@ -47,7 +48,7 @@ export default async function My({ searchParams }: { searchParams: { paid?: stri
             <SubmitButton label={`Pay ${peso(due)}`} busy="Processing…" cls="btn" />
             {!paymongoEnabled() && <span className="s" style={{ fontSize: 12 }}>Demo mode · no money moves</span>}
           </form>}
-          {due > 0 && !canPay && <div className="s">Pay by bank transfer and send the slip to the admin office.</div>}
+          {due > 0 && !canPay && <div className="s">Pay by bank deposit to Skyland&apos;s account and send the slip to the admin office.</div>}
         </div>
         <div className="grid g2">
           <div className="card"><h3>My repair tickets</h3>

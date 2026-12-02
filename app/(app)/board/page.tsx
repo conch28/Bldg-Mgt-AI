@@ -13,6 +13,7 @@ import { WeatherStrip } from "@/components/Weather";
 import { controlFlags, savingsThisYear } from "@/lib/procurement";
 import { collectionTrend, overdueAccounts, slaStats, budgetFor, latestClosedPeriod } from "@/lib/metrics";
 import { allTasks, tasksFor } from "@/lib/duties";
+import { INCIDENT_KINDS, nextClock, type IncidentKind } from "@/lib/protection";
 import { peso, pesoK, monthLabel, monthLong, fmtDateTime, nowManila, currentPeriod } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -27,8 +28,9 @@ export default async function Board() {
     prisma.auditLog.findMany({ where: { action: { in: ["payment", "work_order", "booking", "reminder", "report", "resident follow-up", "announcement sent", "urgent alert"] } }, orderBy: { createdAt: "desc" }, take: 6, include: { user: true } }),
     prisma.bill.aggregate({ where: { period: currentPeriod() }, _sum: { amount: true, paid: true } }),
   ]);
-  const [twin, weather, flags, saved, toSign, tasks] = await Promise.all([buildingTwin(u.role), getWeather(), controlFlags(), savingsThisYear(),
-    prisma.purchaseRequest.count({ where: { status: "PENDING", requestedBy: { not: u.id } } }), allTasks().catch(() => [])]);
+  const [twin, weather, flags, saved, toSign, tasks, incidents] = await Promise.all([buildingTwin(u.role), getWeather(), controlFlags(), savingsThisYear(),
+    prisma.purchaseRequest.count({ where: { status: "PENDING", requestedBy: { not: u.id } } }), allTasks().catch(() => []),
+    prisma.incident.findMany({ where: { buildingId: u.buildingId, status: { not: "CLOSED" } }, orderBy: { discoveredAt: "asc" }, take: 4 }).catch(() => [])]);
   const myOverdue = tasksFor(tasks, u.role).filter((t) => t.level >= 1).length;
   const last = trend.find((t) => t.period === closed);
   const first = trend[0];
@@ -45,6 +47,9 @@ export default async function Board() {
             <div className="cardhead"><div><span className="ai-badge">AI briefing</span><h3 style={{ marginTop: 6 }}>What needs you today</h3></div></div>
             <input type="checkbox" id="brief-all" className="brief-toggle" />
             <div className="list">
+              {incidents.map((i) => { const c = nextClock(i); const k = INCIDENT_KINDS[i.kind as IncidentKind]; return (
+                <div className="li" key={i.id}><span className="dot" style={{ background: c?.state === "overdue" ? "var(--bad)" : "var(--warn)" }} /><div><b>{k?.icon} Incident IR-{i.number}: {i.title}</b>{i.amount ? ` (${peso(Number(i.amount))} at stake)` : ""}. {c ? <span className={"tag " + (c.state === "overdue" ? "t-bad" : "t-warn")}>⏱ {c.label}: {c.left}</span> : <span className="tag t-acc">Root cause in, your decision</span>} <Link href={`/protection?tab=incidents#ir-${i.number}`} style={{ color: "var(--accent)" }}>Open</Link></div></div>
+              ); })}
               {toSign > 0 && <div className="li"><span className="dot" style={{ background: "var(--warn)" }} /><div><b>{toSign} spending request{toSign > 1 ? "s" : ""} waiting for your signature.</b> <Link href="/procurement" style={{ color: "var(--accent)" }}>Review and sign</Link></div></div>}
               {myOverdue > 0 && <div className="li"><span className="dot" style={{ background: "var(--warn)" }} /><div><b>{myOverdue} record{myOverdue > 1 ? "s" : ""} overdue</b> from the team, escalated to the board. <Link href="/tasks" style={{ color: "var(--accent)" }}>See who owes what</Link></div></div>}
               {escalated.map((w) => (
