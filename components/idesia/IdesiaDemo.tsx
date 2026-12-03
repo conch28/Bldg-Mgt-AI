@@ -52,6 +52,8 @@ const ROLES: { k: Role; icon: string; name: T; sub: T }[] = [
 const LATE_I = Math.max(0, HOUSES.findIndex((h) => h.ticket && h.ticket.ageH > h.ticket.slaH));
 const LH = HOUSES[LATE_I];
 const TS = stats();
+/** Seconds per narration clip (public/idesia/vo/manifest.json). */
+const VO_SECS: Record<string, number> = { intro: 7.15, "1": 16.49, "2": 12.14, "3": 11.78, "4": 13.42, "5": 11.52, "6": 12.43, "7": 11.18, "8": 16.61, finale: 5.59 };
 const FINALE_KPIS: Stat[] = [
   { n: TS.happyScore, u: "/100", l: t("resident happiness", "住民満足度") },
   { n: Math.round(TS.collect * 100), u: "%", l: t("dues paid on time", "管理費の期限内支払率") },
@@ -104,46 +106,51 @@ export default function IdesiaDemo({ googleKey }: { googleKey?: string }) {
   const [voice, setVoice] = useState(true);
   const [said, setSaid] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hush = () => { try { window.speechSynthesis?.cancel(); } catch { /* ignore */ } };
-  const say = (text: string, onEnd?: () => void, onWord?: (i: number) => void) => {
-    if (!voice || !("speechSynthesis" in window)) return false;
+  // Narration: pre-recorded female English voice-over (public/idesia/vo, made by scripts/idesia-vo.py).
+  // One <audio> element is reused so the first tap unlocks playback on phones. Captions follow the page language.
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const hush = () => { const a = audio.current; if (a) { a.onended = null; a.ontimeupdate = null; a.onerror = null; a.pause(); } try { window.speechSynthesis?.cancel(); } catch { /* ignore */ } };
+  const play = (id: string, onEnd?: () => void, onTime?: (k: number) => void) => {
+    if (!voice) return false;
     try {
-      const u = new SpeechSynthesisUtterance(text); u.lang = lang === "ja" ? "ja-JP" : "en-US";
-      const v = window.speechSynthesis.getVoices().find((x) => x.lang.startsWith(lang)); if (v) u.voice = v;
-      if (onEnd) u.onend = onEnd;
-      if (onWord) u.onboundary = (e) => onWord(e.charIndex + (e.charLength || 1));
-      window.speechSynthesis.speak(u); return true;
+      const a = audio.current ?? (audio.current = new Audio());
+      hush();
+      a.src = `/idesia/vo/${id}.mp3`; a.preload = "auto";
+      if (onEnd) { a.onended = onEnd; a.onerror = onEnd; }
+      if (onTime) a.ontimeupdate = () => { if (a.duration) onTime(a.currentTime / a.duration); };
+      const p = a.play(); if (p) p.catch(() => onEnd?.());
+      return true;
     } catch { return false; }
   };
+  useEffect(() => () => hush(), []); // eslint-disable-line react-hooks/exhaustive-deps
   const stop = () => { if (timer.current) clearTimeout(timer.current); hush(); setStep(null); setPhase("off"); document.body.style.overflow = ""; };
   const start = () => {
     if (timer.current) clearTimeout(timer.current); hush();
     setPhase("intro"); setTitleOut(false); setStep(0); document.body.style.overflow = "hidden";
-    say(lang === "ja" ? "Idesia Dasmariñas。管理は穴吹、Property Mgt AIがサポートします。" : "Idesia Dasmariñas. Managed by Anabuki, powered by Property Mgt AI.");
+    play("intro");
     // Title card for 3.2 s; then the Google flyover (if any) carries on underneath, else chapter 1 starts.
     timer.current = setTimeout(() => { setTitleOut(true); if (!googleKey) setPhase("steps"); }, 3200);
   };
   const go = (n: number | null) => {
     if (timer.current) clearTimeout(timer.current); hush();
     if (n == null) return stop();
-    if (n >= STEPS.length) { setPhase("finale"); say(lang === "ja" ? "毎日、住民にもっと笑顔を。穴吹とProperty Mgt AIでした。" : "Happier residents, every day. Anabuki, with Property Mgt AI."); return; }
+    if (n >= STEPS.length) { setPhase("finale"); play("finale"); return; }
     setStep(Math.max(0, n)); setPhase("steps");
   };
   useEffect(() => {
     if (step == null || phase !== "steps") return;
-    const text = STEPS[step].text[lang];
     let done = false; setSaid(0);
-    const ms = Math.max(7000, text.length * (lang === "ja" ? 150 : 65));
-    const next = () => { if (done) return; done = true; setSaid(text.length); timer.current = setTimeout(() => go(step + 1), 1400); };
-    const fallback = setTimeout(next, ms + (voice ? 2500 : 0));
-    // Word highlight: real word boundaries when the voice reports them, else an even pace.
-    let gotWord = false; const t0 = performance.now();
-    const pace = setInterval(() => { if (!gotWord) setSaid(Math.floor(((performance.now() - t0) / ms) * text.length)); }, 120);
-    const spoke = say(text, () => { clearTimeout(fallback); next(); }, (i) => { gotWord = true; setSaid(i); });
-    if (!spoke) { clearTimeout(fallback); timer.current = setTimeout(next, ms); }
+    const ms = (VO_SECS[String(step + 1)] ?? 12) * 1000;
+    const next = () => { if (done) return; done = true; setSaid(1); timer.current = setTimeout(() => go(step + 1), 1300); };
+    // Safety net in case the audio stalls; normally the clip's end moves the tour on.
+    const fallback = setTimeout(next, ms + (voice ? 4000 : 0));
+    let heard = false; const t0 = performance.now();
+    const pace = setInterval(() => { if (!heard) setSaid(Math.min(1, (performance.now() - t0) / ms)); }, 120);
+    const on = play(String(step + 1), () => { clearTimeout(fallback); next(); }, (k) => { heard = true; setSaid(k); });
+    if (!on) { clearTimeout(fallback); timer.current = setTimeout(next, ms); }
     return () => { done = true; clearTimeout(fallback); clearInterval(pace); hush(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, phase, lang, voice]);
+  }, [step, phase, voice]);
   useEffect(() => {
     if (phase === "off") return;
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") stop(); if (phase === "steps" && step != null) { if (e.key === "ArrowRight") go(step + 1); if (e.key === "ArrowLeft") go(step - 1); } };
@@ -187,7 +194,7 @@ export default function IdesiaDemo({ googleKey }: { googleKey?: string }) {
             "すべてのIdesiaの住まいに、もっと笑顔を。穴吹の日本品質のコミュニティ管理に、住民へ数秒で応えるAI、問題が大きくなる前の対応、そして管理組合へのお金の完全な見える化を。"))}</p>
           <button type="button" ref={heroCta} className="idz-cta" onClick={start}>
             <span className="idz-cta-play" aria-hidden="true">▶</span>
-            <span><b>{L(t("Watch the 90-second tour", "90秒ツアーを見る"))}</b><small>{L(t(googleKey ? "Narrated · real 3D flyover · English / 日本語" : "Narrated · live 3D · English / 日本語", googleKey ? "ナレーション付き・実景3D空撮・英語/日本語" : "ナレーション付き・ライブ3D・英語/日本語"))}</small></span>
+            <span><b>{L(t("Watch the 90-second tour", "90秒ツアーを見る"))}</b><small>{L(t(googleKey ? "English voice-over · Japanese captions · real 3D flyover" : "English voice-over · Japanese captions · live 3D", googleKey ? "英語ナレーション・日本語字幕・実景3D空撮" : "英語ナレーション・日本語字幕・ライブ3D"))}</small></span>
           </button>
           <div className="idz-kpis">
             <Kpi v={`${s.happyScore}`} u="/100" l={L(t("resident happiness", "住民満足度"))} />
@@ -217,12 +224,13 @@ export default function IdesiaDemo({ googleKey }: { googleKey?: string }) {
           <div className="idz-cap" role="region" aria-live="polite">
             <div className="idz-cap-top"><b>{step + 1}/{STEPS.length} · {L(STEPS[step].title)}</b>
               <span className="idz-cap-btns">
-                <button type="button" onClick={() => setVoice((v) => !v)} aria-label={L(t("Narration on or off", "ナレーションのオン・オフ"))}>{voice ? "🔊" : "🔇"}</button>
+                <button type="button" onClick={() => setVoice((v) => !v)} aria-label={L(t("Voice-over on or off", "ナレーションのオン・オフ"))}>{voice ? "🔊" : "🔇"}</button>
                 <button type="button" onClick={() => go(step - 1)} disabled={step === 0} aria-label={L(t("Back", "戻る"))}>◀</button>
                 <button type="button" onClick={() => go(step + 1)} aria-label={L(t("Next", "次へ"))}>▶</button>
                 <button type="button" onClick={stop} aria-label={L(t("Stop", "終了"))}>✕</button>
               </span></div>
-            <Spoken text={L(STEPS[step].text)} upto={said} />
+            {lang === "ja" ? <><p className="idz-sub-ja">{STEPS[step].text.ja}</p><Spoken text={STEPS[step].text.en} upto={said * STEPS[step].text.en.length} small /></>
+              : <><Spoken text={STEPS[step].text.en} upto={said * STEPS[step].text.en.length} /><p className="idz-sub-ja small">{STEPS[step].text.ja}</p></>}
             <div className="idz-dots">{STEPS.map((_, i) => <i key={i} className={i === step ? "on" : i < step ? "done" : ""} />)}</div>
           </div></>}
         {phase === "finale" && <Finale lang={lang} kpis={FINALE_KPIS} onReplay={start} onExplore={stop} onOtherLang={() => { restartIn.current = true; setLang(lang === "en" ? "ja" : "en"); }} />}
