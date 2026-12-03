@@ -44,6 +44,7 @@ export function createFlyover(opts: { host: HTMLElement; key: string; hour: numb
   const look = LOOK.map((p) => new THREE.Vector3(...p));
   const at = new THREE.Vector3();
   function place(u: number) {
+    u = Math.max(0, Math.min(1, u));
     const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; // ease in-out
     camera.position.copy(curve.getPoint(e));
     const f = e * (look.length - 1), i = Math.min(look.length - 2, Math.floor(f));
@@ -57,7 +58,7 @@ export function createFlyover(opts: { host: HTMLElement; key: string; hour: numb
     tiles = createGoogleTiles({ key, lon0: IDESIA_GEO.lon, lat0: IDESIA_GEO.lat, geoid: IDESIA_GEO.geoid, camera, renderer, mobile, onError });
     scene.add(tiles.group);
     const d = daylight(hour);
-    tiles.setShade((0.38 + 0.62 * d) * (weather === "storm" ? 0.7 : weather === "rain" ? 0.8 : 1));
+    tiles.setShade((0.24 + 0.76 * d) * (weather === "storm" ? 0.7 : weather === "rain" ? 0.8 : 1));
   } catch (e) { onError(String(e)); }
 
   function resize() {
@@ -70,7 +71,7 @@ export function createFlyover(opts: { host: HTMLElement; key: string; hour: numb
   let t0 = 0, raf = 0, u = 0, disposed = false;
   const loop = (now: number) => {
     if (disposed) return;
-    if (t0) { u = Math.min(1, (now - t0) / (FLY_SECS * 1000)); place(u); }
+    if (t0) { u = Math.max(0, Math.min(1, (now - t0) / (FLY_SECS * 1000))); place(u); }
     tiles?.update();
     renderer.render(scene, camera);
     raf = requestAnimationFrame(loop);
