@@ -188,3 +188,21 @@
 .idz-dots i.done{background:rgba(255,255,255,.55)}
 .idz-dots i.on{background:#f2a7c3}
 @media (max-width:600px){.idz-cap{bottom:62px}.idz-cap p{font-size:14px}.idz-present{float:none;margin-bottom:8px;display:block}}
+
+/* Google 3D flyover opening */
+.idz .idz-fly{position:absolute;inset:0;z-index:8;border-radius:inherit;overflow:hidden;background:#0b1530;transition:opacity .7s ease}
+.idz .idz-fly.out{opacity:0;pointer-events:none}
+.idz .idz-fly-gl,.idz .idz-fly-gl canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.idz .idz-fly-rain{position:absolute;inset:-20%;pointer-events:none;opacity:.45;background:repeating-linear-gradient(105deg,transparent 0 9px,rgba(220,232,245,.55) 9px 10px,transparent 10px 23px);background-size:60px 60px;animation:idzFlyRain .35s linear infinite}
+.idz .idz-fly.storm .idz-fly-rain{opacity:.65;animation-duration:.22s}
+@keyframes idzFlyRain{to{background-position:-18px 60px}}
+.idz .idz-fly-cap{position:absolute;left:16px;bottom:44px;max-width:min(520px,calc(100% - 32px));color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:4px;animation:idzFlyCap .6s ease}
+.idz .idz-fly-cap b{font-size:clamp(20px,3.4vw,30px);letter-spacing:-.01em}
+.idz .idz-fly-cap span{font-size:14px;opacity:.95}
+@keyframes idzFlyCap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.idz .idz-fly-bar{position:absolute;left:16px;right:16px;bottom:30px;height:3px;border-radius:2px;background:rgba(255,255,255,.25)}
+.idz .idz-fly-bar i{display:block;height:100%;border-radius:2px;background:#fff;transition:width .12s linear}
+.idz .idz-fly-skip{position:absolute;top:12px;right:12px;border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;background:rgba(0,0,0,.5);color:#fff;cursor:pointer}
+.idz .idz-fly-skip:hover{background:rgba(0,0,0,.7)}
+.idz .idz-fly-attr{position:absolute;left:16px;right:16px;bottom:8px;font-size:10.5px;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){.idz .idz-fly-rain{animation:none}}

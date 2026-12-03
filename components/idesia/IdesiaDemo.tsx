@@ -2,6 +2,7 @@
 import "./idesia.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { IdesiaScene, SkyState, Weather } from "./scene";
+import FlyIntro from "./FlyIntro";
 import {
   HOUSES, AMENITIES, MODELS, CAT, FINANCE, BUYS, GATE, PORTFOLIO, SOURCES, FACTS, ASK, VOICES, DUES_MONTH,
   stats, briefing, t, type Lang, type T, type Lens, type House,
@@ -68,7 +69,7 @@ const STEPS: TourStep[] = [
     text: t("Japanese-standard care on site, AI behind the scenes, and the same live numbers for the HOA, for Anabuki and for Hankyu Hanshin in Osaka, in English or Japanese. Happier residents, every day.", "現場には日本品質のケア、裏方にはAI。管理組合・穴吹・大阪の阪急阪神が同じライブ数値を英語でも日本語でも。毎日、住民にもっと笑顔を。") },
 ];
 
-export default function IdesiaDemo() {
+export default function IdesiaDemo({ googleKey }: { googleKey?: string }) {
   const [lang, setLang] = useState<Lang>("en");
   const [role, setRole] = useState<Role>("manager");
   const [toast, setToast] = useState("");
@@ -162,7 +163,7 @@ export default function IdesiaDemo() {
           </button>))}
       </nav>
 
-      <Twin lang={lang} onToast={setToast} tour={step != null ? STEPS[step] : null}>
+      <Twin lang={lang} onToast={setToast} tour={step != null ? STEPS[step] : null} googleKey={googleKey}>
         {step != null && <div className="idz-cap" role="region" aria-live="polite">
           <div className="idz-cap-top"><b>{step + 1}/{STEPS.length} · {L(STEPS[step].title)}</b>
             <span className="idz-cap-btns">
@@ -230,7 +231,7 @@ export function useLiveWx() {
 }
 
 export type TourStep = { lens: Lens; sky: SkyMode; cam: [[number, number, number], [number, number, number]]; pick?: number | null; text: T; title: T };
-function Twin({ lang, onToast, tour, children }: { lang: Lang; onToast: (s: string) => void; tour?: TourStep | null; children?: React.ReactNode }) {
+function Twin({ lang, onToast, tour, googleKey, children }: { lang: Lang; onToast: (s: string) => void; tour?: TourStep | null; googleKey?: string; children?: React.ReactNode }) {
   const L = (x: T) => x[lang];
   const host = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<IdesiaScene | null>(null);
@@ -251,6 +252,16 @@ function Twin({ lang, onToast, tour, children }: { lang: Lang; onToast: (s: stri
   const skyState: SkyState = skyMode === "live" ? { hour: clock, weather: wx?.weather ?? "clear" } : skyMode === "day" ? { hour: 10.5, weather: "clear" } : skyMode === "sunset" ? { hour: 17.9, weather: "clear" }
     : skyMode === "night" ? { hour: 21, weather: "clear" } : skyMode === "rain" ? { hour: 15, weather: "rain" } : skyMode === "typhoon" ? { hour: 16, weather: "storm" } : { hour: clock, weather: "clear" };
   const skyRef = useRef(skyState); skyRef.current = skyState;
+  // Photoreal opening: plays once when the village first scrolls into view (Google key only), and on "Fly in".
+  const [flying, setFlying] = useState(false);
+  const flown = useRef(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!googleKey || view !== "3d" || flown.current || !wrap.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !flown.current && !tour) { flown.current = true; setFlying(true); io.disconnect(); } }, { threshold: 0.55 });
+    io.observe(wrap.current); return () => io.disconnect();
+  }, [googleKey, view, tour]);
+  useEffect(() => { if (tour) setFlying(false); }, [tour]);
   // Presenter mode drives the lens, sky, camera and selection.
   useEffect(() => {
     if (!tour) { sceneRef.current?.setAutoRotate(false); return; }
@@ -304,6 +315,7 @@ function Twin({ lang, onToast, tour, children }: { lang: Lang; onToast: (s: stri
           <button type="button" className={"chip" + (view === "3d" ? " on" : "")} onClick={() => setView("3d")}>3D</button>
           <button type="button" className={"chip" + (view === "2d" ? " on" : "")} onClick={() => setView("2d")}>{L(t("Map", "地図"))}</button>
           {view === "3d" && <button type="button" className="chip" onClick={() => sceneRef.current?.reset()}>↺ {L(t("Reset", "リセット"))}</button>}
+          {view === "3d" && googleKey && !tour && <button type="button" className="chip" onClick={() => { flown.current = true; setFlying(true); }}>🛰️ {L(t("Fly in from Manila Bay", "マニラ湾から空撮"))}</button>}
         </div>
       </div>
       <div className="idz-lenses" role="tablist">{LENS_ORDER.map((k) => (
@@ -311,10 +323,11 @@ function Twin({ lang, onToast, tour, children }: { lang: Lang; onToast: (s: stri
       </div>
       <div className="hint" style={{ margin: "6px 0 8px" }}>{L(lx.hint)}</div>
       <div className="idz-stage">
-        {view === "3d" ? <div className="idz-canvas-wrap"><div ref={host} className="idz-canvas" aria-label={L(t("3D model of Idesia Dasmariñas", "Idesia Dasmariñasの3Dモデル"))} />
+        {view === "3d" ? <div className="idz-canvas-wrap" ref={wrap}><div ref={host} className="idz-canvas" aria-label={L(t("3D model of Idesia Dasmariñas", "Idesia Dasmariñasの3Dモデル"))} />
           <div className="idz-skybadge">{skyMode === "live" ? <><i className="idz-live" />{L(t("LIVE", "ライブ"))} · {fmtHour(clock, lang)} {L(t("Manila", "マニラ"))}{wx ? ` · ${Math.round(wx.temp)}°C · ${L(WX_NAME[wx.weather])}` : ""}</>
             : <>{SKY_MODES.find((m) => m.k === skyMode)!.icon} {L(t("Demo sky", "デモ表示"))} · {fmtHour(skyState.hour, lang)}{skyMode === "typhoon" ? ` · ${L(t("Typhoon mode on", "台風モード作動中"))}` : ""}</>}</div>
           {skyMode === "typhoon" && <div className="idz-typhoon">🌀 {L(t("Signal No. 2: gates on generator, Phase 2 drains watched, 23 elderly and PWD homes called, residents updated by SMS in English and Filipino.", "警報レベル2:門は発電機稼働、第2期の側溝を監視、高齢者・障がい者23世帯へ連絡済み、住民へ英語・フィリピン語でSMS配信。"))}</div>}
+          {flying && googleKey && <FlyIntro googleKey={googleKey} lang={lang} hour={skyState.hour} weather={skyState.weather} onDone={() => { setFlying(false); sceneRef.current?.reset(); }} />}
           <div className="idz-skybar" role="group" aria-label={L(t("Sky", "空模様"))}>{SKY_MODES.map((m) => (
             <button key={m.k} type="button" className={skyMode === m.k ? "on" : ""} aria-pressed={skyMode === m.k} onClick={() => setSkyMode(m.k)} title={L(m.name)}><span aria-hidden="true">{m.icon}</span><span className="idz-sky-l">{L(m.name)}</span></button>))}
           </div></div>

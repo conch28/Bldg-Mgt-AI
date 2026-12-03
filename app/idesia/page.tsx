@@ -14,5 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default function Idesia() {
   if (!demoMode()) redirect("/login");
-  return <IdesiaDemo />;
+  // Optional Google Photorealistic 3D Tiles flyover (same key as the city map). Without it the page opens on our model.
+  const googleKey = process.env.GOOGLE_MAPS_API_KEY || process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || undefined;
+  return <IdesiaDemo googleKey={googleKey} />;
 }
