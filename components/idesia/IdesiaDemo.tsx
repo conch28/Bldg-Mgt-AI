@@ -1,13 +1,13 @@
 "use client";
 import "./idesia.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { IdesiaScene } from "./scene";
+import type { IdesiaScene, SkyState, Weather } from "./scene";
 import {
   HOUSES, AMENITIES, MODELS, CAT, FINANCE, BUYS, GATE, PORTFOLIO, SOURCES, FACTS, ASK, VOICES, DUES_MONTH,
   stats, briefing, t, type Lang, type T, type Lens, type House,
 } from "@/lib/idesia";
 
-type Role = "resident" | "board" | "manager" | "hq";
+import { MODULES, ROLE_NOTE, type Role, type Mod, type Tone } from "@/lib/idesiaModules";
 const peso = (v: number) => `₱${Math.round(v).toLocaleString("en-PH")}`;
 const pS = (v: number) => (v >= 1e6 ? `₱${(Math.round(v / 1e5) / 10).toLocaleString("en-PH")}M` : v >= 1e4 ? `₱${Math.round(v / 1e3).toLocaleString("en-PH")}k` : peso(v));
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -43,7 +43,29 @@ const ROLES: { k: Role; icon: string; name: T; sub: T }[] = [
   { k: "resident", icon: "🏡", name: t("Resident", "住民"), sub: t("The homeowner's phone app", "住民のスマホアプリ") },
   { k: "board", icon: "⭐", name: t("HOA board", "管理組合理事"), sub: t("Happiness, money, fair buying", "満足度・会計・公正な購買") },
   { k: "manager", icon: "🧰", name: t("Anabuki manager", "穴吹 管理担当"), sub: t("Today's work, gate, SLAs", "本日の業務・門・対応期限") },
+  { k: "guard", icon: "🛡️", name: t("Guard", "警備員"), sub: t("Gate, rounds, parcels", "門・巡回・荷物") },
   { k: "hq", icon: "🏢", name: t("Hankyu Hanshin HQ", "阪急阪神 本社"), sub: t("Monthly report in Japanese", "日本語の月次報告") },
+];
+
+const LATE_I = Math.max(0, HOUSES.findIndex((h) => h.ticket && h.ticket.ageH > h.ticket.slaH));
+const LH = HOUSES[LATE_I];
+const STEPS: TourStep[] = [
+  { lens: "models", sky: "day", cam: [[8, 38, 86], [6, 2, -6]], title: t("Welcome to Idesia", "Idesiaへようこそ"),
+    text: t("This is Idesia Dasmariñas, the 37-hectare Cavite township by P.A. Properties and Hankyu Hanshin. Every home, street and amenity is here, managed by Anabuki with Property Mgt AI.", "こちらはP.A. Propertiesと阪急阪神不動産によるカビテ州の37ヘクタールの街、Idesia Dasmariñasです。すべての住宅・道路・施設を、穴吹がProperty Mgt AIで管理します。") },
+  { lens: "occupancy", sky: "night", cam: [[-18, 20, 34], [-28, 0, -14]], title: t("A living village", "生きている街"),
+    text: t("The model is live. It follows the time in Manila and the weather in Cavite: lights come on at dusk, and the guard patrol and garbage truck move along their real routes.", "このモデルはライブです。マニラの時刻とカビテの天気に連動し、夕方には明かりが灯り、警備の巡回車やゴミ収集車が実際のルートを走ります。") },
+  { lens: "requests", sky: "day", pick: LATE_I, cam: [[LH.x + 20, 28, LH.z + 36], [LH.x, 0, LH.z]], title: t("Every request on the map", "すべての依頼を地図に"),
+    text: t("Residents report a problem with one photo. AI sorts it and sends the right person. Orange is in progress; red pulsing means past its deadline, so nothing is forgotten.", "住民は写真1枚で不具合を報告。AIが分類し、適切な担当者を手配します。オレンジは対応中、赤の点滅は期限超過。何ひとつ見落としません。") },
+  { lens: "happiness", sky: "day", cam: [[0, 72, 58], [0, 0, -4]], title: t("Happier residents, measured", "住民の満足度を見える化"),
+    text: t("Each week residents answer one tap: how is life in Idesia? Unhappy homes pulse, and a person calls them the same day. That is our real goal: happier residents.", "毎週、住民はワンタップで回答します。点滅は不満のサイン。当日中に担当者が電話します。私たちの本当の目標は、住民の笑顔です。") },
+  { lens: "dues", sky: "sunset", cam: [[-14, 22, 50], [-28, 0, 14]], title: t("Dues without the awkwardness", "気まずさのない管理費回収"),
+    text: t("Dues are paid by GCash, Maya or card. Late homes get polite reminders and payment plans first, and the board sees every peso and every receipt.", "管理費はGCash・Maya・カードで。滞納世帯にはまず丁寧なリマインドと分割払いを提案。理事会はすべてのお金と領収書を確認できます。") },
+  { lens: "requests", sky: "typhoon", cam: [[-24, 24, 54], [-33, 0, 16]], title: t("Ready for typhoons", "台風への備え"),
+    text: t("When PAGASA raises a signal, typhoon mode starts: drains in the low part of Phase 2 are watched, elderly residents are called first, and everyone gets updates by SMS.", "PAGASAが警報を出すと台風モードが起動。第2期の低地の側溝を監視し、高齢者へ優先連絡、全住民へSMSで情報を届けます。") },
+  { lens: "occupancy", sky: "sunset", cam: [[40, 14, 34], [26, 0, 8]], title: t("Community life", "コミュニティの暮らし"),
+    text: t("The clubhouse, pools and courts are booked by QR. Guests get QR passes, so nobody waits at the gate, and events bring neighbours together.", "クラブハウス・プール・コートはQRで予約。来客にもQRパスを発行し門で待たせません。イベントでご近所がつながります。") },
+  { lens: "happiness", sky: "live", cam: [[70, 48, 92], [6, 0, -6]], title: t("Anabuki × Property Mgt AI", "穴吹 × Property Mgt AI"),
+    text: t("Japanese-standard care on site, AI behind the scenes, and the same live numbers for the HOA, for Anabuki and for Hankyu Hanshin in Osaka, in English or Japanese. Happier residents, every day.", "現場には日本品質のケア、裏方にはAI。管理組合・穴吹・大阪の阪急阪神が同じライブ数値を英語でも日本語でも。毎日、住民にもっと笑顔を。") },
 ];
 
 export default function IdesiaDemo() {
@@ -66,6 +88,39 @@ export default function IdesiaDemo() {
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(""), 3800); return () => clearTimeout(id); }, [toast]);
   const L = (x: T) => x[lang];
   const s = useMemo(() => stats(), []);
+  // ---- Presenter mode: narrated tour, camera flies, sky and lens change per step ----
+  const [step, setStep] = useState<number | null>(null);
+  const [voice, setVoice] = useState(true);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const go = (n: number | null) => {
+    if (timer.current) clearTimeout(timer.current);
+    try { window.speechSynthesis?.cancel(); } catch { /* ignore */ }
+    if (n == null || n >= STEPS.length) { setStep(null); document.body.style.overflow = ""; return; }
+    setStep(Math.max(0, n)); document.body.style.overflow = "hidden";
+  };
+  useEffect(() => {
+    if (step == null) return;
+    const text = STEPS[step].text[lang];
+    let done = false;
+    const next = () => { if (done) return; done = true; timer.current = setTimeout(() => go(step + 1), 1200); };
+    const fallback = setTimeout(next, Math.max(7000, text.length * (lang === "ja" ? 150 : 65)));
+    if (voice && "speechSynthesis" in window) {
+      try {
+        const u = new SpeechSynthesisUtterance(text); u.lang = lang === "ja" ? "ja-JP" : "en-US";
+        const v = window.speechSynthesis.getVoices().find((x) => x.lang.startsWith(lang)); if (v) u.voice = v;
+        u.onend = () => { clearTimeout(fallback); next(); };
+        window.speechSynthesis.speak(u);
+      } catch { /* the timer moves on */ }
+    }
+    return () => { clearTimeout(fallback); try { window.speechSynthesis?.cancel(); } catch { /* ignore */ } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, lang, voice]);
+  useEffect(() => {
+    if (step == null) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") go(null); if (e.key === "ArrowRight") go(step + 1); if (e.key === "ArrowLeft") go(step - 1); };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
   return (
     <div className="idz" lang={lang}>
@@ -85,6 +140,7 @@ export default function IdesiaDemo() {
 
       <section className="idz-hero">
         <div className="idz-hero-in">
+          <button type="button" className="idz-present" onClick={() => go(0)}>▶ {L(t("Present: 90-second tour", "プレゼン:90秒ツアー"))}</button>
           <span className="idz-pill">🌸 {L(t("P.A. Properties × Hankyu Hanshin Properties", "P.A. Properties × 阪急阪神不動産"))}</span>
           <h1>Idesia Dasmariñas<small> · {L(t("San Agustin, Dasmariñas, Cavite", "カビテ州ダスマリニャス市サン・アグスティン"))}</small></h1>
           <p>{L(t("Happier residents in every Idesia home. Anabuki's Japanese-standard community care, with AI that answers residents in seconds, fixes problems before they grow, and shows every peso to the HOA.",
@@ -106,13 +162,26 @@ export default function IdesiaDemo() {
           </button>))}
       </nav>
 
-      <Twin lang={lang} onToast={setToast} />
+      <Twin lang={lang} onToast={setToast} tour={step != null ? STEPS[step] : null}>
+        {step != null && <div className="idz-cap" role="region" aria-live="polite">
+          <div className="idz-cap-top"><b>{step + 1}/{STEPS.length} · {L(STEPS[step].title)}</b>
+            <span className="idz-cap-btns">
+              <button type="button" onClick={() => setVoice((v) => !v)} aria-label={L(t("Narration on or off", "ナレーションのオン・オフ"))}>{voice ? "🔊" : "🔇"}</button>
+              <button type="button" onClick={() => go(step - 1)} disabled={step === 0} aria-label={L(t("Back", "戻る"))}>◀</button>
+              <button type="button" onClick={() => go(step + 1)} aria-label={L(t("Next", "次へ"))}>▶</button>
+              <button type="button" onClick={() => go(null)} aria-label={L(t("Stop", "終了"))}>✕</button>
+            </span></div>
+          <p>{L(STEPS[step].text)}</p>
+          <div className="idz-dots">{STEPS.map((_, i) => <i key={i} className={i === step ? "on" : i < step ? "done" : ""} />)}</div>
+        </div>}
+      </Twin>
       <Briefing lang={lang} />
 
       {role === "resident" && <Resident lang={lang} onToast={setToast} />}
       {role === "board" && <Board lang={lang} onToast={setToast} />}
       {role === "manager" && <Manager lang={lang} onToast={setToast} />}
       {role === "hq" && <Hq lang={lang} />}
+      <Modules role={role} lang={lang} onToast={setToast} />
 
       <section className="card idz-src">
         <h3>{L(t("Sources and assumptions", "出典と前提"))}</h3>
@@ -132,7 +201,36 @@ function Kpi({ v, u, l }: { v: string; u?: string; l: string }) {
 }
 
 // ---------- 3D village ----------
-function Twin({ lang, onToast }: { lang: Lang; onToast: (s: string) => void }) {
+// ---------- Live sky: Manila time + Dasmariñas weather (Open-Meteo, free, no key), with a demo switch ----------
+type SkyMode = "live" | "day" | "sunset" | "night" | "rain" | "typhoon" | "lapse";
+const SKY_MODES: { k: SkyMode; icon: string; name: T }[] = [
+  { k: "live", icon: "🔴", name: t("Live", "ライブ") }, { k: "day", icon: "☀️", name: t("Day", "昼") }, { k: "sunset", icon: "🌇", name: t("Sunset", "夕方") },
+  { k: "night", icon: "🌙", name: t("Night", "夜") }, { k: "rain", icon: "🌧️", name: t("Rain", "雨") }, { k: "typhoon", icon: "🌀", name: t("Typhoon", "台風") },
+  { k: "lapse", icon: "⏩", name: t("24 h in 30 s", "24時間を30秒で") },
+];
+export type LiveWx = { weather: Weather; temp: number; code: number; wind: number } | null;
+export function manilaHour(d = new Date()) {
+  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  return Number(p.find((x) => x.type === "hour")?.value ?? 12) + Number(p.find((x) => x.type === "minute")?.value ?? 0) / 60;
+}
+const wxOf = (code: number): Weather => (code >= 95 ? "storm" : (code >= 51 && code <= 67) || (code >= 80 && code <= 82) ? "rain" : code >= 2 ? "cloudy" : "clear");
+const WX_NAME: Record<Weather, T> = { clear: t("Clear", "晴れ"), cloudy: t("Cloudy", "くもり"), rain: t("Rain", "雨"), storm: t("Thunderstorm", "雷雨") };
+const fmtHour = (h: number, lang: Lang) => { const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60); return lang === "ja" ? `${hh}:${String(mm).padStart(2, "0")}` : `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}`; };
+export function useLiveWx() {
+  const [wx, setWx] = useState<LiveWx>(null);
+  useEffect(() => {
+    let alive = true;
+    const get = () => fetch("https://api.open-meteo.com/v1/forecast?latitude=14.33&longitude=120.94&current=temperature_2m,weather_code,wind_speed_10m&timezone=Asia%2FManila")
+      .then((r) => r.json()).then((j) => { if (!alive || !j?.current) return; const c = j.current; setWx({ weather: wxOf(Number(c.weather_code)), temp: Number(c.temperature_2m), code: Number(c.weather_code), wind: Number(c.wind_speed_10m) }); })
+      .catch(() => { /* offline: live mode still follows the clock */ });
+    get(); const id = setInterval(get, 10 * 60 * 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+  return wx;
+}
+
+export type TourStep = { lens: Lens; sky: SkyMode; cam: [[number, number, number], [number, number, number]]; pick?: number | null; text: T; title: T };
+function Twin({ lang, onToast, tour, children }: { lang: Lang; onToast: (s: string) => void; tour?: TourStep | null; children?: React.ReactNode }) {
   const L = (x: T) => x[lang];
   const host = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<IdesiaScene | null>(null);
@@ -142,6 +240,26 @@ function Twin({ lang, onToast }: { lang: Lang; onToast: (s: string) => void }) {
   const [view, setView] = useState<"3d" | "2d" | null>(null);
   const [dark, setDark] = useState(false);
   const lx = LENSES[lens];
+  const wx = useLiveWx();
+  const [skyMode, setSkyMode] = useState<SkyMode>("live");
+  const [clock, setClock] = useState(() => manilaHour());
+  const lapseStart = useRef(0);
+  useEffect(() => {
+    if (skyMode === "lapse") { lapseStart.current = performance.now(); let raf = 0; const step = () => { setClock((6 + ((performance.now() - lapseStart.current) / 30000) * 24) % 24); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); const stop = setTimeout(() => setSkyMode("live"), 30000); return () => { cancelAnimationFrame(raf); clearTimeout(stop); }; }
+    setClock(manilaHour()); const id = setInterval(() => setClock(manilaHour()), 30000); return () => clearInterval(id);
+  }, [skyMode]);
+  const skyState: SkyState = skyMode === "live" ? { hour: clock, weather: wx?.weather ?? "clear" } : skyMode === "day" ? { hour: 10.5, weather: "clear" } : skyMode === "sunset" ? { hour: 17.9, weather: "clear" }
+    : skyMode === "night" ? { hour: 21, weather: "clear" } : skyMode === "rain" ? { hour: 15, weather: "rain" } : skyMode === "typhoon" ? { hour: 16, weather: "storm" } : { hour: clock, weather: "clear" };
+  const skyRef = useRef(skyState); skyRef.current = skyState;
+  // Presenter mode drives the lens, sky, camera and selection.
+  useEffect(() => {
+    if (!tour) { sceneRef.current?.setAutoRotate(false); return; }
+    setLens(tour.lens); setSkyMode(tour.sky); setSel(tour.pick ?? null); setAm(null);
+    sceneRef.current?.setAutoRotate(false);
+    const s2 = sceneRef.current; if (s2) setTimeout(() => s2.flyTo(tour.cam[0], tour.cam[1], 3), 60);
+  }, [tour]);
+  useEffect(() => { if (tour && view !== "3d") setView("3d"); }, [tour, view]);
+  useEffect(() => { sceneRef.current?.setSky(skyState); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [skyState.hour, skyState.weather]);
   const names = useMemo(() => [L(t("Phase 1", "第1期")), L(t("Phase 2", "第2期")), L(t("Idesia Heights", "Idesia Heights")), "Idesia Avenue",
     ...["gate", "club", "pond", "comm", "bridge", "water"].map((id) => L(AMENITIES.find((a) => a.id === id)!.name))], [lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -161,7 +279,7 @@ function Twin({ lang, onToast }: { lang: Lang; onToast: (s: string) => void }) {
       try {
         sceneRef.current = createIdesiaScene({ host: host.current, houses: HOUSES, amenities: AMENITIES, names, dark: readDark(), motion: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
           onPick: (i) => { setSel(i); setAm(null); }, onAmenity: (id) => { setAm(id); setSel(null); } });
-        paint();
+        paint(); sceneRef.current.setSky(skyRef.current);
       } catch (e) { console.error("3D failed", e); setView("2d"); }
     }).catch(() => setView("2d"));
     return () => { alive = false; sceneRef.current?.dispose(); sceneRef.current = null; };
@@ -179,7 +297,7 @@ function Twin({ lang, onToast }: { lang: Lang; onToast: (s: string) => void }) {
   const jumpLate = () => { const i = HOUSES.findIndex((x) => lx.pulse(x)); if (i >= 0) { setSel(i); setAm(null); } };
 
   return (
-    <section className="card idz-twin">
+    <section className={"card idz-twin" + (tour ? " present" : "")}>
       <div className="idz-row">
         <div><h3>{L(t("Live 3D village", "ライブ3Dビレッジ"))}</h3><div className="hint">{L(t("Pick a lens, then tap any home or amenity. Drag to turn, pinch or scroll to zoom.", "表示を選び、住宅や施設をタップ。ドラッグで回転、ピンチ・スクロールで拡大。"))}</div></div>
         <div className="idz-row" style={{ gap: 6 }}>
@@ -193,7 +311,13 @@ function Twin({ lang, onToast }: { lang: Lang; onToast: (s: string) => void }) {
       </div>
       <div className="hint" style={{ margin: "6px 0 8px" }}>{L(lx.hint)}</div>
       <div className="idz-stage">
-        {view === "3d" ? <div ref={host} className="idz-canvas" aria-label={L(t("3D model of Idesia Dasmariñas", "Idesia Dasmariñasの3Dモデル"))} />
+        {view === "3d" ? <div className="idz-canvas-wrap"><div ref={host} className="idz-canvas" aria-label={L(t("3D model of Idesia Dasmariñas", "Idesia Dasmariñasの3Dモデル"))} />
+          <div className="idz-skybadge">{skyMode === "live" ? <><i className="idz-live" />{L(t("LIVE", "ライブ"))} · {fmtHour(clock, lang)} {L(t("Manila", "マニラ"))}{wx ? ` · ${Math.round(wx.temp)}°C · ${L(WX_NAME[wx.weather])}` : ""}</>
+            : <>{SKY_MODES.find((m) => m.k === skyMode)!.icon} {L(t("Demo sky", "デモ表示"))} · {fmtHour(skyState.hour, lang)}{skyMode === "typhoon" ? ` · ${L(t("Typhoon mode on", "台風モード作動中"))}` : ""}</>}</div>
+          {skyMode === "typhoon" && <div className="idz-typhoon">🌀 {L(t("Signal No. 2: gates on generator, Phase 2 drains watched, 23 elderly and PWD homes called, residents updated by SMS in English and Filipino.", "警報レベル2:門は発電機稼働、第2期の側溝を監視、高齢者・障がい者23世帯へ連絡済み、住民へ英語・フィリピン語でSMS配信。"))}</div>}
+          <div className="idz-skybar" role="group" aria-label={L(t("Sky", "空模様"))}>{SKY_MODES.map((m) => (
+            <button key={m.k} type="button" className={skyMode === m.k ? "on" : ""} aria-pressed={skyMode === m.k} onClick={() => setSkyMode(m.k)} title={L(m.name)}><span aria-hidden="true">{m.icon}</span><span className="idz-sky-l">{L(m.name)}</span></button>))}
+          </div></div>
           : view === "2d" ? <Plan2d colorOf={colorOf} pulse={lx.pulse} sel={sel} onPick={(i) => { setSel(i); setAm(null); }} /> : <div className="idz-canvas" />}
         <aside className="idz-side">
           <div className="idz-legend">{lx.cats.map((c) => <span key={c.k}><i style={{ background: c.color }} />{L(c.label)} <b className="num">{counts.get(c.k) ?? 0}</b></span>)}</div>
@@ -205,6 +329,7 @@ function Twin({ lang, onToast }: { lang: Lang; onToast: (s: string) => void }) {
                 {LENSES[lens].cats.some((c) => c.k === "LATE" || c.k === "2") && <button type="button" className="btn" onClick={jumpLate}>⚡ {L(t("Show me the most urgent", "最優先の住宅を表示"))}</button>}</div>}
         </aside>
       </div>
+      {children}
     </section>
   );
 }
@@ -456,5 +581,52 @@ function Hq({ lang }: { lang: Lang }) {
         </div>
       </section>
     </>
+  );
+}
+
+// ---------- All modules (Skyland's full app, re-told for a village) ----------
+const TONE: Record<Tone, string> = { ok: "t-ok", warn: "t-warn", bad: "t-bad", acc: "t-acc", mut: "t-mut" };
+function Modules({ role, lang, onToast }: { role: Role; lang: Lang; onToast: (s: string) => void }) {
+  const L = (x: T) => x[lang];
+  const list = MODULES.filter((m) => m.roles.includes(role));
+  const [open, setOpen] = useState<Mod | null>(null);
+  useEffect(() => { setOpen(null); }, [role]);
+  return (
+    <section className="card">
+      <div className="idz-row"><div><h3>{L(t("Everything in the app", "アプリのすべての機能"))} <span className="tag t-acc">{list.length}</span></h3>
+        <div className="hint">{L(ROLE_NOTE[role])} {L(t("Tap any module to try it.", "各機能をタップしてお試しください。"))}</div></div></div>
+      <div className="idz-mods">{list.map((m) => (
+        <button key={m.id} type="button" className="idz-mod" onClick={() => setOpen(m)}>
+          <span className="idz-mod-i" aria-hidden="true">{m.icon}</span><span><b>{L(m.name)}</b><small>{L(m.desc)}</small></span>
+        </button>))}
+      </div>
+      {open && <Sheet m={open} lang={lang} onToast={onToast} onClose={() => setOpen(null)} />}
+    </section>
+  );
+}
+
+function Sheet({ m, lang, onToast, onClose }: { m: Mod; lang: Lang; onToast: (s: string) => void; onClose: () => void }) {
+  const L = (x: T) => x[lang];
+  const [pick, setPick] = useState(0);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); document.body.style.overflow = "hidden"; return () => { window.removeEventListener("keydown", k); document.body.style.overflow = ""; }; }, [onClose]);
+  return (
+    <div className="idz-scrim" onClick={onClose}>
+      <div className="idz-sheet" role="dialog" aria-modal="true" aria-label={L(m.name)} onClick={(e) => e.stopPropagation()}>
+        <div className="idz-row"><h3><span aria-hidden="true">{m.icon}</span> {L(m.name)}</h3><button type="button" className="idz-x" onClick={onClose} aria-label={L(t("Close", "閉じる"))}>×</button></div>
+        <div className="hint">{L(m.desc)}</div>
+        {m.kpis && <div className="idz-minis" style={{ gridTemplateColumns: `repeat(${Math.min(3, m.kpis.length)}, minmax(0,1fr))` }}>{m.kpis.map(([v, k]) => <div key={k.en} className="idz-mini"><b className="num">{v}</b><span>{L(k)}</span></div>)}</div>}
+        {m.form && <div className="idz-form">
+          <label>{L(m.form.label)}</label>
+          <div className="idz-opts">{m.form.options.map((o, i) => <button key={o.en} type="button" className={"chip" + (pick === i ? " on" : "")} onClick={() => setPick(i)}>{L(o)}</button>)}</div>
+          <button type="button" className="btn pri" onClick={() => onToast(L(m.form!.toast))}>{L(m.form.button)}</button>
+        </div>}
+        {m.rows && <>{m.rowsTitle && <h4 className="idz-h4">{L(m.rowsTitle)}</h4>}
+          <ul className="idz-rows">{m.rows.map((r) => <li key={r.title.en}><span style={{ minWidth: 0 }}><b>{L(r.title)}</b>{r.sub && <small>{L(r.sub)}</small>}</span>
+            <span className="idz-rr">{r.right && <b className="num">{r.right}</b>}{r.tag && <span className={"tag " + TONE[r.tag[1]]}>{L(r.tag[0])}</span>}</span></li>)}</ul></>}
+        {m.actions && <div className="idz-acts">{m.actions.map((a) => <button key={a.label.en} type="button" className={"btn" + (a.pri ? " pri" : "")} onClick={() => onToast(L(a.toast))}>{L(a.label)}</button>)}</div>}
+        {m.note && <p className="hint" style={{ marginTop: 10 }}>{L(m.note)}</p>}
+        <p className="hint" style={{ marginTop: 10, fontSize: 11 }}>{L(t("Sample data for this concept demo. Nothing is saved.", "コンセプトデモ用のサンプルデータです。保存はされません。"))}</p>
+      </div>
+    </div>
   );
 }
