@@ -295,3 +295,7 @@
 .idz-chapter span{align-self:flex-start;background:rgba(8,20,36,.6);padding:3px 9px;border-radius:999px;backdrop-filter:blur(4px)}
 .idz-chapter b{text-shadow:0 2px 16px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.6)}
 .idz-twin.present{border:0;box-shadow:none}.idz-twin.present::before{display:none}
+.idz-cap .idz-spoken.small{font-size:13px;margin:6px 0 4px}
+.idz-cap .idz-sub-ja{margin:8px 0 2px;font-size:17px;line-height:1.6;color:#fff;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",var(--body)}
+.idz-cap .idz-sub-ja.small{font-size:13.5px;line-height:1.55;color:rgba(255,255,255,.78);margin:2px 0 6px}
+@media (max-width:700px){.idz-cap .idz-sub-ja{font-size:14.5px}.idz-cap .idz-sub-ja.small{font-size:12px}}

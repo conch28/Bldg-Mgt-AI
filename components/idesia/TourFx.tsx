@@ -25,9 +25,9 @@ export function StatCard({ s, lang, k }: { s: Stat; lang: Lang; k: unknown }) {
 }
 
 /** Caption text with the words already spoken lit up (karaoke style). */
-export function Spoken({ text, upto }: { text: string; upto: number }) {
-  const cut = Math.max(0, Math.min(text.length, upto));
-  return <p className="idz-spoken"><span className="said">{text.slice(0, cut)}</span><span>{text.slice(cut)}</span></p>;
+export function Spoken({ text, upto, small }: { text: string; upto: number; small?: boolean }) {
+  const cut = Math.max(0, Math.min(text.length, Math.round(upto)));
+  return <p className={"idz-spoken" + (small ? " small" : "")}><span className="said">{text.slice(0, cut)}</span><span>{text.slice(cut)}</span></p>;
 }
 
 export function TitleCard({ lang, out }: { lang: Lang; out: boolean }) {
@@ -39,7 +39,7 @@ export function TitleCard({ lang, out }: { lang: Lang; out: boolean }) {
         <h2>Idesia Dasmariñas</h2>
         <span className="idz-title-s">{L(t("A happier village, managed live", "ライブで管理する、笑顔あふれる街"))}</span>
         <i className="idz-title-line" />
-        <span className="idz-title-m">{L(t("90-second tour · narrated", "90秒ツアー・ナレーション付き"))}</span>
+        <span className="idz-title-m">{L(t("90-second tour · English voice-over · Japanese captions", "90秒ツアー・英語ナレーション・日本語字幕"))}</span>
       </div>
     </div>
   );
@@ -58,7 +58,7 @@ export function Finale({ lang, kpis, onReplay, onExplore, onOtherLang }: { lang:
         <div className="idz-finale-kpis">{kpis.map((s, i) => <StatCard key={i} s={s} lang={lang} k={"f" + i} />)}</div>
         <div className="idz-finale-btns">
           <button type="button" className="idz-cta small" onClick={onReplay}><span className="idz-cta-play">↻</span><b>{L(t("Watch again", "もう一度見る"))}</b></button>
-          <button type="button" className="idz-ghost" onClick={onOtherLang}>{lang === "en" ? "日本語で見る" : "Watch in English"}</button>
+          <button type="button" className="idz-ghost" onClick={onOtherLang}>{lang === "en" ? "日本語字幕で見る" : "Watch with English captions"}</button>
           <button type="button" className="idz-ghost" onClick={onExplore}>{L(t("Explore the demo yourself →", "デモを自由に操作する →"))}</button>
         </div>
         <span className="idz-finale-note">{L(t("Concept demo with sample data, prepared for Anabuki and Hankyu Hanshin.", "穴吹・阪急阪神さま向けのサンプルデータによるコンセプトデモです。"))}</span>
