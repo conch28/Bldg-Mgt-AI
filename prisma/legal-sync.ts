@@ -36,6 +36,36 @@ async function main() {
     }
     console.log(`Demo concerns: ${i} added.`);
   }
+  // Demo only: a few incidents so the board sees the 24-hour and 7-day clocks working (one still running).
+  const building = await prisma.building.findFirst({ orderBy: { createdAt: "asc" } }).catch(() => null);
+  if (process.env.DEMO_MODE !== "0" && building && (await prisma.incident.count()) === 0) {
+    const H = 3600000, now = Date.now();
+    const t = (hAgo: number) => new Date(now - hAgo * H);
+    const step = (hAgo: number, by: string, text: string) => ({ at: t(hAgo).toISOString(), by, text });
+    const rows = [
+      { kind: "MAINTENANCE", title: "Weekly fire pump test skipped (Tower B)", details: "The Saturday run test of the Tower B fire pump wasn't logged.", employer: "US", found: 960, rep: 954, rc: 900, closed: 880,
+        action: "Pump tested the same day: started and held pressure. No risk to residents.", rootCause: "The technician on duty was on leave and no backup was assigned to the task.", fix: "The maintenance calendar now assigns a backup automatically when the owner of a safety task is on leave.", outcome: "NO_LOSS", amount: null },
+      { kind: "PROPERTY", title: "Lobby marble chipped by a cleaner's floor machine", details: "Two tiles near the Tower A entrance chipped during night polishing.", employer: "AGENCY", found: 500, rep: 492, rc: 430, closed: 400,
+        action: "Area coned off, photos taken, agency supervisor informed the same night.", rootCause: "The agency sent a new operator who wasn't trained on the heavy polisher.", fix: "Agency must use trained operators only; we check the name against the training list before night work.", outcome: "AGENCY", amount: 24000 },
+      { kind: "SAFETY", title: "Resident slipped near the Tower A lift lobby", details: "Wet floor after mopping, no warning sign. Minor bruise, resident walked home.", employer: "AGENCY", found: 46, rep: 41, rc: null, closed: null,
+        action: "First aid given, guard walked the resident home, warning signs put out on every floor.", rootCause: null, fix: null, outcome: null, amount: null },
+      { kind: "MONEY", title: "Amenity deposit refund paid twice", details: "Unit 1508A's ₱5,000 function room deposit was refunded twice by bank transfer.", employer: "US", found: 6, rep: null, rc: null, closed: null,
+        action: null, rootCause: null, fix: null, outcome: null, amount: null },
+    ];
+    for (const r of rows) {
+      const timeline = [step(r.found - 0.2, "Engr. Paolo Santos", `Flagged: ${r.title}. Board notified.`)];
+      if (r.rep) timeline.push(step(r.rep, "Engr. Paolo Santos", `Full report: ${r.action}`));
+      if (r.rc) timeline.push(step(r.rc, "Engr. Paolo Santos", `Root cause: ${r.rootCause} Fix: ${r.fix}`));
+      if (r.closed) timeline.push(step(r.closed, "Board president", `Closed by the board: ${r.outcome === "AGENCY" ? "the agency repaid Skyland ₱24,000" : "no loss to Skyland"}.`));
+      await prisma.incident.create({ data: {
+        buildingId: building.id, kind: r.kind, title: r.title, details: r.details, employer: r.employer, amount: r.amount, discoveredAt: t(r.found), flaggedBy: "Engr. Paolo Santos",
+        reportedAt: r.rep ? t(r.rep) : null, action: r.action, rootCause: r.rootCause, fix: r.fix, rootCauseAt: r.rc ? t(r.rc) : null,
+        outcome: r.outcome, closedAt: r.closed ? t(r.closed) : null, closedBy: r.closed ? "Board president" : null,
+        status: r.closed ? "CLOSED" : r.rc ? "ROOT_CAUSE" : r.rep ? "REPORTED" : "FLAGGED", timeline, createdAt: t(r.found - 0.2),
+      } });
+    }
+    console.log(`Demo incidents: ${rows.length} added.`);
+  }
   console.log(`Legal library: ${LIBRARY.length} entries synced, ${gone.count} removed. House rules: ${added.count} template rules added.`);
 }
 

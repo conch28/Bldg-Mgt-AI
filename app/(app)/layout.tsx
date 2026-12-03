@@ -36,6 +36,7 @@ const ALL: Item[] = [
   { href: "/polls", label: "Voting", group: "Community", icon: "vote", roles: O, kw: "poll proxy agm election" },
   { href: "/rules", label: "House rules", group: "Rules & safety", icon: "doc", roles: O, kw: "penalty pets noise" },
   { href: "/documents", label: "Documents", group: "Rules & safety", icon: "folder", roles: O, kw: "master deed bylaws minutes" },
+  { href: "/protection", label: "Your money & protection", group: "Rules & safety", icon: "shield", roles: O, kw: "cash safe insurance theft stolen missing dues bond who pays" },
   { href: "/typhoon", label: "Typhoon & safety", group: "Rules & safety", icon: "storm", roles: O, kw: "flood storm emergency" },
   { href: "/sos", label: "Emergency SOS", group: "Rules & safety", icon: "alert", roles: O, kw: "help fire medical" },
 
@@ -45,6 +46,7 @@ const ALL: Item[] = [
   { href: "/frontdesk", label: "Front desk", group: "Run the building", icon: "shield", roles: STAFF },
   { href: "/rounds", label: "Guard rounds", group: "Run the building", icon: "route", roles: STAFF },
   { href: "/procurement", label: "Receive deliveries", group: "Run the building", icon: "cart", roles: ["GUARD"] },
+  { href: "/protection", label: "Flag an incident", group: "Run the building", icon: "alert", roles: ["GUARD"], kw: "loss theft injury accident missing" },
   { href: "/sos", label: "SOS alerts", group: "Run the building", icon: "alert", roles: STAFF },
   { href: "/typhoon", label: "Typhoon mode", group: "Run the building", icon: "storm", roles: [...STAFF, "BOARD"] },
   { href: "/equipment", label: "Lifts & generator health", group: "Run the building", icon: "gear", roles: B },
@@ -60,6 +62,7 @@ const ALL: Item[] = [
   { href: "/board", label: "Building overview", group: "Board", icon: "pulse", roles: B },
   { href: "/reports", label: "Reports & finances", group: "Board", icon: "bars", roles: B },
   { href: "/accounting", label: "Accounting & compliance", group: "Board", icon: "card", roles: B, kw: "bir tax sss philhealth pagibig permit deadline payables bills withholding 2307 lgu sec audit" },
+  { href: "/protection", label: "Protection & incidents", group: "Board", icon: "shield", roles: B, kw: "liability negligence insurance fidelity bond incident loss theft cash who pays 24 hours" },
   { href: "/ask", label: "Ask AI: law & procedure", group: "Board", icon: "spark", roles: B },
   { href: "/matters", label: "Resident concerns", group: "Board", icon: "chat", roles: B, kw: "complaints committee escalation disputes" },
   { href: "/rules", label: "House rules (edit & approve)", group: "Board", icon: "doc", roles: B },
@@ -99,6 +102,7 @@ const BOARD_ITEMS: Item[] = [
   { href: "/happiness", label: "Resident happiness", group: "At a glance", icon: "heart", roles: [], kw: "pulse survey score" },
   { href: "/reports", label: "Reports & finances", group: "At a glance", icon: "bars", roles: [], kw: "budget income statement collections board report" },
   { href: "/accounting", label: "Accounting & compliance", group: "At a glance", icon: "card", roles: [], kw: "bir tax sss philhealth pagibig permit deadline payables bills withholding 2307 lgu sec audit agm" },
+  { href: "/protection", label: "Protection & incidents", group: "At a glance", icon: "shield", roles: [], kw: "liability negligence insurance fidelity bond incident loss theft cash who pays 24 hours staff agency" },
   { href: "/ask", label: "Ask AI: law & procedure", group: "At a glance", icon: "spark", roles: [], kw: "rules rights legal ra 4726 help" },
   { href: "/advisor", label: "AI advisor & weather", group: "At a glance", icon: "bulb", roles: [], kw: "savings recommendations" },
   { href: "/tasks", label: "My tasks", group: "Decide & approve", icon: "check", roles: [], kw: "to do overdue" },
@@ -167,8 +171,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const toSign = u.role === "BOARD" || isMgr ? await prisma.purchaseRequest.count({ where: { status: "PENDING", requestedBy: { not: u.id } } }) : u.role === "GUARD" ? await prisma.purchaseRequest.count({ where: { status: "ORDERED" } }) : 0;
   const dataP0 = ["BOARD", "MANAGER", "ADMIN"].includes(u.role) ? await prisma.dataIssue.count({ where: { buildingId: u.buildingId, status: "OPEN", severity: "P0" } }) : 0;
   const lateFilings = ["BOARD", "MANAGER", "ADMIN"].includes(u.role) ? await complianceSummary(u.buildingId).then((c) => c.overdue.length).catch(() => 0) : 0;
+  const openIncidents = u.role === "OWNER" ? 0 : await prisma.incident.count({ where: { buildingId: u.buildingId, status: { not: "CLOSED" } } }).catch(() => 0);
   const overdue = u.role === "OWNER" ? 0 : tasksFor(await allTasks().catch(() => []), u.role).filter((t) => t.level >= 1).length;
-  const counts: Record<string, number> = { "/tasks": overdue, "/comms": pending, "/work-orders": escalated, "/updates": unread, "/today": pending + escalated + risk, "/happiness": risk, "/sos": sos, "/property": inquiries, "/procurement": toSign, "/data": dataP0, "/accounting": lateFilings };
+  const counts: Record<string, number> = { "/tasks": overdue, "/comms": pending, "/work-orders": escalated, "/updates": unread, "/today": pending + escalated + risk, "/happiness": risk, "/sos": sos, "/property": inquiries, "/procurement": toSign, "/data": dataP0, "/accounting": lateFilings, "/protection": openIncidents };
   const bcdaClient = u.role === "CLIENT" && u.email.toLowerCase() === BCDA_LOGIN;
   const items = (bcdaClient ? BCDA_ITEMS : u.role === "BOARD" ? BOARD_ITEMS : ALL.filter((i) => i.roles.includes(u.role))).map(({ roles, ...i }) => ({ ...i, count: counts[i.href] || 0 }));
   items.push({ href: `${homeFor(u.role)}?tour=1`, label: "App tour", group: "Help", icon: "spark", count: 0 });

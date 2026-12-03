@@ -63,12 +63,12 @@ export const DUTIES: Duty[] = [
     how: "Procurement: photo of the official receipt or sales invoice, amount, then Release payment (by someone other than the requester).",
     deadline: "Receipt within 24 hours of delivery; payment on the vendor's terms", checker: "Board treasurer (monthly)", escalate: "Operations head after 24h, board after 72h",
     gate: "No receipt, no payment. Payment above the PO amount is blocked." },
-  { id: "petty-cash", area: "Money", record: "Petty cash liquidation", owner: ["MANAGER"], tracked: false,
-    how: "Photo of each receipt in Procurement (category Petty cash). Fund is replenished only against liquidated receipts.",
-    deadline: "Within 48 hours of spending", checker: "Board treasurer", escalate: "Fund frozen until liquidated", gate: "No replenishment without receipts" },
+  { id: "petty-cash", area: "Money", record: "Purchase card receipts (no petty cash)", owner: ["MANAGER"], tracked: false,
+    how: "There is no petty cash fund. Small buys go on Skyland's purchase card with a board-set limit; photo of each receipt in Procurement the same day.",
+    deadline: "Same day as the purchase", checker: "Board treasurer", escalate: "Card frozen until receipts are in", gate: "No receipt, card limit not restored" },
   { id: "bank-recon", area: "Money", record: "Bank reconciliation and collections report", owner: ["ADMIN"], tracked: false,
-    how: "Online payments post automatically. Cash/check payments are recorded the same day; the bank statement is uploaded to Documents and matched.",
-    deadline: "Same day for cash/check; reconciliation by the 10th", checker: "Board treasurer", escalate: "Board at the next meeting" },
+    how: "Online payments post automatically. Bank deposits and cheques deposited by owners are recorded the same day; staff never accept cash. The bank statement is uploaded to Documents and matched.",
+    deadline: "Same day for deposits; reconciliation by the 10th", checker: "Board treasurer", escalate: "Board at the next meeting" },
 
   // Daily operations
   { id: "round", area: "Daily operations", record: "Guard round and meter readings", owner: ["GUARD"], tracked: true, esc: [2, 24],
