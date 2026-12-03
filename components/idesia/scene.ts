@@ -7,11 +7,14 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { House, Amenity } from "@/lib/idesia";
+import { createSky, type SkyState } from "./sky";
+export type { SkyState, Weather } from "./sky";
 
 export type IdesiaPaint = { color: string; pulse?: boolean; roof?: boolean }[];
 export type IdesiaScene = {
   paint: (p: IdesiaPaint) => void; select: (i: number | null) => void; setTheme: (dark: boolean) => void;
   setLabels: (names: string[]) => void; reset: () => void; dispose: () => void;
+  setSky: (s: SkyState) => void; flyTo: (pos: [number, number, number], target: [number, number, number], secs?: number) => void; setAutoRotate: (on: boolean) => void;
 };
 
 function label(text: string, scale = 1) {
@@ -39,8 +42,8 @@ export function createIdesiaScene(opts: { host: HTMLElement; houses: House[]; am
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, host.clientWidth / host.clientHeight, 0.5, 900);
-  const HOME = new THREE.Vector3(14, 58, 76);
-  const TARGET = new THREE.Vector3(6, 0, 0);
+  const HOME = new THREE.Vector3(8, 38, 86);
+  const TARGET = new THREE.Vector3(6, 2, -6);
   camera.position.copy(HOME);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.copy(TARGET);
@@ -102,13 +105,14 @@ export function createIdesiaScene(opts: { host: HTMLElement; houses: House[]; am
   }
 
   // Amenities
+  const poolMats: THREE.Material[] = [], clubMats: THREE.Material[] = [];
   const amen = new Map<string, THREE.Object3D>();
   const box = (w: number, h: number, d: number, color: number, opacity = 1) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color, transparent: opacity < 1, opacity }));
   const flat = (w: number, d: number, color: number, y = 0.05) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ color })); m.rotation.x = -Math.PI / 2; m.position.y = y; return m; };
   for (const a of opts.amenities) {
     const g = new THREE.Group(); g.position.set(a.x, 0, a.z); g.userData.amenity = a.id;
-    if (a.kind === "clubhouse") { const b = box(a.w, 3.2, a.d, 0xf4efe6); b.position.y = 1.6; g.add(b); const r = box(a.w + 0.8, 0.3, a.d + 0.8, 0x40536b); r.position.y = 3.35; g.add(r); }
-    else if (a.kind === "pool") { g.add(flat(a.w + 1.2, a.d + 1.2, 0xe8e2d4, 0.04)); const w = flat(a.w, a.d, 0x3fa9d8, 0.07); g.add(w); }
+    if (a.kind === "clubhouse") { const b = box(a.w, 3.2, a.d, 0xf4efe6); b.position.y = 1.6; g.add(b); clubMats.push(b.material as THREE.Material); const r = box(a.w + 0.8, 0.3, a.d + 0.8, 0x40536b); r.position.y = 3.35; g.add(r); }
+    else if (a.kind === "pool") { g.add(flat(a.w + 1.2, a.d + 1.2, 0xe8e2d4, 0.04)); const w = flat(a.w, a.d, 0x3fa9d8, 0.07); g.add(w); poolMats.push(w.material as THREE.Material); }
     else if (a.kind === "court" || a.kind === "badminton") { g.add(flat(a.w, a.d, a.kind === "court" ? 0xc8643c : 0x3f8f6b)); if (a.kind === "badminton") { const r = box(a.w + 0.4, 0.15, a.d + 0.4, 0xdfe6ea, 0.7); r.position.y = 3; g.add(r); } }
     else if (a.kind === "pond") { g.add(flat(a.w, a.d, 0x5fa3cf, 0.05)); const path = new THREE.Mesh(new THREE.RingGeometry(5, 5.6, 40), new THREE.MeshLambertMaterial({ color: 0xd8c9a8 })); path.rotation.x = -Math.PI / 2; path.position.y = 0.04; g.add(path); }
     else if (a.kind === "gate") { for (const dz of [-2.6, 2.6]) { const p2 = box(1.2, 3, 1.2, 0xe8e2d4); p2.position.set(0, 1.5, dz); g.add(p2); } const arch = box(1.2, 0.8, 6.4, 0x40536b); arch.position.y = 3.3; g.add(arch); const gh = box(2.4, 2.2, 2.4, 0xf4efe6); gh.position.set(2.5, 1.1, -5); g.add(gh); }
@@ -119,6 +123,18 @@ export function createIdesiaScene(opts: { host: HTMLElement; houses: House[]; am
     else { const b = box(a.w, 1.8, a.d, a.kind === "mrf" ? 0x9aa58c : 0xe6e1d6); b.position.y = 0.9; g.add(b); }
     scene.add(g); amen.set(a.id, g);
   }
+  // Living sky, lights, rain and moving vehicles (components/idesia/sky.ts)
+  const lampSpots: [number, number][] = [];
+  for (let x = -56; x < 66; x += 10) lampSpots.push([x, -3.4]);
+  for (const z of [-34, -22, -10, 10, 22]) for (const x of [-46, -32, -18, -6, 8]) lampSpots.push([x, z + 1.2]);
+  for (const z of [-30, -18]) for (const x of [32, 44]) lampSpots.push([x, z + 1.2]);
+  const sky = createSky(scene, { houses, hemi, sun, motion: opts.motion, lampSpots, glow: { pool: poolMats, club: clubMats },
+    routes: {
+      guard: [[-58, 1.2], [-13, 1.2], [-13, 22], [-48, 22], [-48, 10.6], [-13, 10.6], [-13, -34], [16, -34], [16, -22], [-13, -22], [-13, 1.2], [60, 1.2], [60, -1.2], [-58, -1.2]],
+      truck: [[-50, -10], [-17, -10], [-17, -22], [-50, -22], [-50, -34], [-17, -34], [-13, -40], [20, -34], [20, -10], [-10, -10], [-13, -2], [-58, -1.4]],
+      cars: [[[-62, -1.3], [68, -1.3], [68, 1.3], [-62, 1.3]], [[66, 1.3], [-60, 1.3], [-60, -1.3], [66, -1.3]], [[24, -1.3], [24, -38], [52, -30], [52, -18], [26, -18], [24, -1.3]]],
+    } });
+
   let labels: THREE.Sprite[] = [];
   const labelAt: [string, number, number, number, number][] = [["gate", -60, 6, 0, 1], ["club", 22, 6, 2, 1], ["pond", 48, 4, 6, 0.9], ["comm", 56, 6, 24, 0.9], ["bridge", 70, 4, 0, 0.9], ["water", 60, 8, -10, 0.8]];
   const setLabels = (names: string[]) => {
@@ -156,21 +172,23 @@ export function createIdesiaScene(opts: { host: HTMLElement; houses: House[]; am
   renderer.domElement.addEventListener("pointerdown", onDown);
   renderer.domElement.addEventListener("pointerup", onUp);
 
-  const setTheme = (dark: boolean) => {
-    groundMat.color.set(dark ? 0x1f3326 : 0xcfe3bf);
-    yardMat.color.set(dark ? 0x28402f : 0xb8d6a6);
-    roadMat.color.set(dark ? 0x3a4450 : 0x9aa3ad);
-    hemi.intensity = dark ? 0.85 : 1.15;
-  };
-  setTheme(opts.dark);
+  // The world follows the live sky (sky.ts), not the page's light/dark theme, so this is kept only for the API.
+  const setTheme = (_dark: boolean) => { void _dark; };
 
   const ro = new ResizeObserver(() => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); });
   ro.observe(host);
-  let raf = 0; const t0 = performance.now();
+  let raf = 0; const t0 = performance.now(); let last = t0;
+  let fly: { from: THREE.Vector3; to: THREE.Vector3; tf: THREE.Vector3; tt: THREE.Vector3; start: number; dur: number } | null = null;
   const tmp = new THREE.Color(), hot = new THREE.Color(0xff2a2a);
   const loop = () => {
     raf = requestAnimationFrame(loop);
-    const t = (performance.now() - t0) / 1000;
+    const now = performance.now(); const t = (now - t0) / 1000; const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    sky.update(dt, t);
+    if (fly) {
+      const k = Math.min(1, (now - fly.start) / fly.dur); const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      camera.position.lerpVectors(fly.from, fly.to, e); controls.target.lerpVectors(fly.tf, fly.tt, e);
+      if (k >= 1) fly = null;
+    }
     if (pulses.length) {
       const k = opts.motion ? 0.5 + 0.5 * Math.sin(t * 4) : 1;
       for (const i of pulses) { tmp.copy(base[i]).lerp(hot, 0.55 * k); walls.setColorAt(i, tmp); tmp.copy(roofNow[i]).lerp(hot, 0.6 * k); roofs.setColorAt(i, tmp); }
@@ -198,13 +216,20 @@ export function createIdesiaScene(opts: { host: HTMLElement; houses: House[]; am
       if (h) { pin.userData.y = h.h + 3.6; pin.position.set(h.x, h.h + 3.6, h.z); }
     },
     setTheme, setLabels,
-    reset() { camera.position.copy(HOME); controls.target.copy(TARGET); },
+    reset() { fly = null; camera.position.copy(HOME); controls.target.copy(TARGET); },
+    setSky: (st) => sky.set(st),
+    setAutoRotate(on) { controls.autoRotate = on && opts.motion; },
+    flyTo(pos, target, secs = 2.5) {
+      const to = new THREE.Vector3(...pos), tt = new THREE.Vector3(...target);
+      if (!opts.motion) { camera.position.copy(to); controls.target.copy(tt); return; }
+      fly = { from: camera.position.clone(), to, tf: controls.target.clone(), tt, start: performance.now(), dur: secs * 1000 };
+    },
     dispose() {
       cancelAnimationFrame(raf); ro.disconnect();
       renderer.domElement.removeEventListener("pointerdown", onDown); renderer.domElement.removeEventListener("pointerup", onUp);
       controls.dispose();
       scene.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); const mat = m.material as THREE.Material | THREE.Material[] | undefined; if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose(); });
-      renderer.dispose(); renderer.domElement.remove();
+      sky.dispose(); renderer.dispose(); renderer.domElement.remove();
     },
   };
 }
