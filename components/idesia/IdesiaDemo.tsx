@@ -49,6 +49,18 @@ const ROLES: { k: Role; icon: string; name: T; sub: T }[] = [
   { k: "hq", icon: "🏢", name: t("Hankyu Hanshin HQ", "阪急阪神 本社"), sub: t("Monthly report in Japanese", "日本語の月次報告") },
 ];
 
+type MTab = "home" | "village" | Role | "about";
+const M_TABS: { k: MTab; icon: string; name: T }[] = [
+  { k: "home", icon: "🏠", name: t("Home", "ホーム") },
+  { k: "village", icon: "🏘️", name: t("3D village", "3D") },
+  { k: "resident", icon: "🏡", name: t("Resident", "住民") },
+  { k: "board", icon: "⭐", name: t("Board", "理事会") },
+  { k: "manager", icon: "🧰", name: t("Manager", "管理担当") },
+  { k: "guard", icon: "🛡️", name: t("Guard", "警備") },
+  { k: "hq", icon: "🏢", name: t("HQ", "本社") },
+  { k: "about", icon: "ℹ️", name: t("About", "概要") },
+];
+
 const LATE_I = Math.max(0, HOUSES.findIndex((h) => h.ticket && h.ticket.ageH > h.ticket.slaH));
 const LH = HOUSES[LATE_I];
 const TS = stats();
@@ -79,19 +91,35 @@ const STEPS: TourStep[] = [
     text: t("Japanese-standard care on site, AI behind the scenes, and the same live numbers for the HOA, for Anabuki and for Hankyu Hanshin in Osaka, in English or Japanese. Happier residents, every day.", "現場には日本品質のケア、裏方にはAI。管理組合・穴吹・大阪の阪急阪神が同じライブ数値を英語でも日本語でも。毎日、住民にもっと笑顔を。") },
 ];
 
-export default function IdesiaDemo({ googleKey }: { googleKey?: string }) {
+export default function IdesiaDemo({ googleKey, phone, forceMobile }: { googleKey?: string; phone?: boolean; forceMobile?: boolean }) {
   const [lang, setLang] = useState<Lang>("en");
   const [role, setRole] = useState<Role>("manager");
   const [toast, setToast] = useState("");
+  // Desktop / Mobile switch (beside the language switch). Phones open in Mobile; ?layout=desktop|mobile or /idesia/mobile force one.
+  const [mobile, setMobile] = useState(!!(forceMobile || phone));
+  const [tab, setTab] = useState<MTab>("home");
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search);
       const l = q.get("lang") ?? localStorage.getItem("idesia-lang");
       if (l === "ja" || l === "en") setLang(l);
       const r = q.get("view");
-      if (r && ROLES.some((x) => x.k === r)) setRole(r as Role);
+      if (r && ROLES.some((x) => x.k === r)) { setRole(r as Role); setTab(r as Role); }
+      const tb = q.get("tab");
+      if (tb && (tb === "home" || tb === "village" || tb === "about")) setTab(tb);
+      const lay = q.get("layout");
+      if (lay === "mobile" || lay === "desktop") setMobile(lay === "mobile");
+      else if (!forceMobile && !phone && window.matchMedia("(max-width: 640px)").matches) setMobile(true);
     } catch { /* storage blocked: keep English */ }
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const pickLayout = (m: boolean) => {
+    setMobile(m);
+    try { const u = new URL(window.location.href); u.searchParams.set("layout", m ? "mobile" : "desktop"); window.history.replaceState(null, "", u.toString()); } catch { /* ignore */ }
+    window.scrollTo(0, 0);
+  };
+  const openTab = (k: MTab) => { setTab(k); if (k !== "home" && k !== "village" && k !== "about") setRole(k); window.scrollTo(0, 0); };
+  const tabBar = useRef<HTMLDivElement>(null);
+  useEffect(() => { tabBar.current?.querySelector<HTMLElement>("button.on")?.scrollIntoView({ inline: "center", block: "nearest" }); }, [tab, mobile]);
   useEffect(() => {
     document.documentElement.lang = lang;
     try { localStorage.setItem("idesia-lang", lang); } catch { /* ignore */ }
@@ -126,7 +154,7 @@ export default function IdesiaDemo({ googleKey }: { googleKey?: string }) {
   const stop = () => { if (timer.current) clearTimeout(timer.current); hush(); setStep(null); setPhase("off"); document.body.style.overflow = ""; };
   const start = () => {
     if (timer.current) clearTimeout(timer.current); hush();
-    setPhase("intro"); setTitleOut(false); setStep(0); document.body.style.overflow = "hidden";
+    setPhase("intro"); setTitleOut(false); setStep(0); document.body.style.overflow = "hidden"; setTab("village");
     play("intro");
     // Title card for 3.2 s; then the Google flyover (if any) carries on underneath, else chapter 1 starts.
     timer.current = setTimeout(() => { setTitleOut(true); if (!googleKey) setPhase("steps"); }, 3200);
@@ -164,95 +192,144 @@ export default function IdesiaDemo({ googleKey }: { googleKey?: string }) {
     if (!heroCta.current) return;
     const io = new IntersectionObserver(([e]) => setFab(!e.isIntersecting && e.boundingClientRect.top < 0));
     io.observe(heroCta.current); return () => io.disconnect();
-  }, []);
+  }, [mobile, tab]);
   const liveWx = useLiveWx();
   // "Watch in the other language" restarts the tour once the new language has rendered.
   const restartIn = useRef(false);
   useEffect(() => { if (restartIn.current) { restartIn.current = false; start(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [lang]);
 
+  const header = (
+    <header className="idz-top">
+      <div className="idz-brand">
+        <span className="idz-mark" aria-hidden="true">A</span>
+        <span><b>Anabuki</b><small>{L(t("Property Management · Philippines", "プロパティマネジメント・フィリピン"))}</small></span>
+      </div>
+      <div className="idz-top-r">
+        <span className="idz-powered">{L(t("powered by", "Powered by"))} <b>Property Mgt AI</b></span>
+        <div className="idz-lang" role="group" aria-label="Language / 言語">
+          <button type="button" className={lang === "en" ? "on" : ""} aria-pressed={lang === "en"} onClick={() => setLang("en")}>English</button>
+          <button type="button" className={lang === "ja" ? "on" : ""} aria-pressed={lang === "ja"} onClick={() => setLang("ja")}>日本語</button>
+        </div>
+        <div className="idz-lang idz-lay" role="group" aria-label={L(t("Layout", "表示"))}>
+          <button type="button" className={!mobile ? "on" : ""} aria-pressed={!mobile} onClick={() => pickLayout(false)}><span aria-hidden="true">🖥️</span> {L(t("Desktop", "デスクトップ"))}</button>
+          <button type="button" className={mobile ? "on" : ""} aria-pressed={mobile} onClick={() => pickLayout(true)}><span aria-hidden="true">📱</span> {L(t("Mobile", "モバイル"))}</button>
+        </div>
+      </div>
+    </header>
+  );
+  const hero = (
+    <section className="idz-hero">
+      <div className="idz-hero-in">
+        <span className="idz-pill">🌸 {L(t("P.A. Properties × Hankyu Hanshin Properties", "P.A. Properties × 阪急阪神不動産"))}</span>
+        <h1>Idesia Dasmariñas<small> · {L(t("San Agustin, Dasmariñas, Cavite", "カビテ州ダスマリニャス市サン・アグスティン"))}</small></h1>
+        <p>{L(t("Happier residents in every Idesia home. Anabuki's Japanese-standard community care, with AI that answers residents in seconds, fixes problems before they grow, and shows every peso to the HOA.",
+          "すべてのIdesiaの住まいに、もっと笑顔を。穴吹の日本品質のコミュニティ管理に、住民へ数秒で応えるAI、問題が大きくなる前の対応、そして管理組合へのお金の完全な見える化を。"))}</p>
+        <button type="button" ref={heroCta} className="idz-cta" onClick={start}>
+          <span className="idz-cta-play" aria-hidden="true">▶</span>
+          <span><b>{L(t("Watch the 90-second tour", "90秒ツアーを見る"))}</b><small>{L(t(googleKey ? "English voice-over · Japanese captions · real 3D flyover" : "English voice-over · Japanese captions · live 3D", googleKey ? "英語ナレーション・日本語字幕・実景3D空撮" : "英語ナレーション・日本語字幕・ライブ3D"))}</small></span>
+        </button>
+        <div className="idz-kpis">
+          <Kpi v={`${s.happyScore}`} u="/100" l={L(t("resident happiness", "住民満足度"))} />
+          <Kpi v={pct(s.collect)} l={L(t("dues paid on time", "管理費の期限内支払率"))} />
+          <Kpi v={`${s.open}`} l={L(t(`open requests · ${s.late} late`, `対応中の依頼・期限超過${s.late}件`))} />
+          <Kpi v="4.2" u={L(t(" h", "時間"))} l={L(t("average time to fix", "平均対応時間"))} />
+        </div>
+      </div>
+      <div className="idz-note">{L(t("Concept demo prepared for Anabuki and Hankyu Hanshin. Sample data, not an official product.", "穴吹・阪急阪神さま向けのコンセプトデモです。サンプルデータであり、公式の製品ではありません。"))}</div>
+    </section>
+  );
+  const roleNav = (cur: Role, pick: (r: Role) => void) => (
+    <nav className="idz-roles" aria-label={L(t("View as", "表示する立場"))}>
+      {ROLES.map((r) => (
+        <button key={r.k} type="button" className={cur === r.k ? "on" : ""} aria-pressed={cur === r.k} onClick={() => pick(r.k)}>
+          <span aria-hidden="true">{r.icon}</span><span><b>{L(r.name)}</b><small>{L(r.sub)}</small></span>
+        </button>))}
+    </nav>
+  );
+  const twin = (
+    <Twin lang={lang} onToast={setToast} tour={phase !== "off" && step != null ? STEPS[step] : null} googleKey={googleKey}>
+      {phase !== "off" && <div className="idz-bars" aria-hidden="true" />}
+      {phase === "intro" && googleKey && <FlyIntro googleKey={googleKey} lang={lang} hour={manilaHour()} weather={liveWx?.weather ?? "clear"} onDone={() => setPhase((p) => (p === "intro" ? "steps" : p))} />}
+      {phase === "intro" && <TitleCard lang={lang} out={titleOut} />}
+      {phase === "intro" && <button type="button" className="idz-tour-x" onClick={stop} aria-label={L(t("Stop", "終了"))}>✕</button>}
+      {phase === "steps" && step != null && <>
+        <div className="idz-chapter" key={"c" + step + lang}><span>{L(t("Chapter", "チャプター"))} {step + 1}/{STEPS.length}</span><b>{L(STEPS[step].title)}</b></div>
+        <StatCard s={STEPS[step].stat} lang={lang} k={step + lang} />
+        <div className="idz-cap" role="region" aria-live="polite">
+          <div className="idz-cap-top"><b>{step + 1}/{STEPS.length} · {L(STEPS[step].title)}</b>
+            <span className="idz-cap-btns">
+              <button type="button" onClick={() => setVoice((v) => !v)} aria-label={L(t("Voice-over on or off", "ナレーションのオン・オフ"))}>{voice ? "🔊" : "🔇"}</button>
+              <button type="button" onClick={() => go(step - 1)} disabled={step === 0} aria-label={L(t("Back", "戻る"))}>◀</button>
+              <button type="button" onClick={() => go(step + 1)} aria-label={L(t("Next", "次へ"))}>▶</button>
+              <button type="button" onClick={stop} aria-label={L(t("Stop", "終了"))}>✕</button>
+            </span></div>
+          {lang === "ja" ? <><p className="idz-sub-ja">{STEPS[step].text.ja}</p><Spoken text={STEPS[step].text.en} upto={said * STEPS[step].text.en.length} small /></>
+            : <><Spoken text={STEPS[step].text.en} upto={said * STEPS[step].text.en.length} /><p className="idz-sub-ja small">{STEPS[step].text.ja}</p></>}
+          <div className="idz-dots">{STEPS.map((_, i) => <i key={i} className={i === step ? "on" : i < step ? "done" : ""} />)}</div>
+        </div></>}
+      {phase === "finale" && <Finale lang={lang} kpis={FINALE_KPIS} onReplay={start} onExplore={stop} onOtherLang={() => { restartIn.current = true; setLang(lang === "en" ? "ja" : "en"); }} />}
+    </Twin>
+  );
+  const panel = (r: Role) => <>
+    {r === "resident" && <Resident lang={lang} onToast={setToast} />}
+    {r === "board" && <Board lang={lang} onToast={setToast} />}
+    {r === "manager" && <Manager lang={lang} onToast={setToast} />}
+    {r === "hq" && <Hq lang={lang} />}
+    <Modules role={r} lang={lang} onToast={setToast} />
+  </>;
+  const sources = (
+    <section className="card idz-src">
+      <h3>{L(t("Sources and assumptions", "出典と前提"))}</h3>
+      <ul className="idz-facts">{Object.values(FACTS).map((f) => <li key={f.en}>{L(f)}</li>)}</ul>
+      <p className="hint">{L(t(`The 3D village shows ${HOUSES.length} sample homes on a simplified street plan, not the real subdivision. Every household, name, request, peso figure, score and bid is illustrative. Public facts above come from:`,
+        `3Dの街並みは簡略化した区画にサンプル住宅${HOUSES.length}戸を配置したもので、実際の区画図ではありません。世帯・氏名・依頼・金額・スコア・入札はすべて例示です。上記の公開情報の出典:`))}</p>
+      <ul className="idz-links">{SOURCES.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.label}</a></li>)}</ul>
+      <p className="hint">{L(t("Concept demo prepared for Anabuki and Hankyu Hanshin. Sample data, not an official product. Anabuki, Idesia and Hankyu Hanshin names belong to their owners.", "穴吹・阪急阪神さま向けのコンセプトデモです。サンプルデータであり、公式の製品ではありません。穴吹・Idesia・阪急阪神の名称は各社に帰属します。"))}</p>
+    </section>
+  );
+  const toastEl = toast && <div className="idz-toast" role="status">{toast}</div>;
+
+  if (mobile) {
+    const roleTab = tab !== "home" && tab !== "village" && tab !== "about" ? tab : null;
+    return (
+      <div className={"idz idz-m" + (phone ? " on-phone" : "")} lang={lang}>
+        <div className="idz-mbar">
+          {header}
+          <div className="idz-tabs" role="tablist" aria-label={L(t("Sections", "セクション"))} ref={tabBar}>
+            {M_TABS.map((x) => (
+              <button key={x.k} type="button" role="tab" aria-selected={tab === x.k} className={tab === x.k ? "on" : ""} onClick={() => openTab(x.k)}>
+                <span aria-hidden="true">{x.icon}</span>{L(x.name)}
+              </button>))}
+          </div>
+        </div>
+        {tab === "home" && <>
+          {hero}
+          <section className="card idz-m-pick">
+            <h3>{L(t("Try it as…", "立場を選んでお試しください"))}</h3>
+            {roleNav(role, (r) => openTab(r))}
+            <button type="button" className="btn" onClick={() => openTab("village")}>🏘️ {L(t("Open the live 3D village", "ライブ3Dビレッジを開く"))}</button>
+          </section>
+          <Briefing lang={lang} />
+        </>}
+        {tab === "village" && twin}
+        {roleTab && panel(roleTab)}
+        {tab === "about" && sources}
+        {toastEl}
+      </div>
+    );
+  }
+
   return (
     <div className="idz" lang={lang}>
-      <header className="idz-top">
-        <div className="idz-brand">
-          <span className="idz-mark" aria-hidden="true">A</span>
-          <span><b>Anabuki</b><small>{L(t("Property Management · Philippines", "プロパティマネジメント・フィリピン"))}</small></span>
-        </div>
-        <div className="idz-top-r">
-          <span className="idz-powered">{L(t("powered by", "Powered by"))} <b>Property Mgt AI</b></span>
-          <div className="idz-lang" role="group" aria-label="Language / 言語">
-            <button type="button" className={lang === "en" ? "on" : ""} aria-pressed={lang === "en"} onClick={() => setLang("en")}>English</button>
-            <button type="button" className={lang === "ja" ? "on" : ""} aria-pressed={lang === "ja"} onClick={() => setLang("ja")}>日本語</button>
-          </div>
-        </div>
-      </header>
-
-      <section className="idz-hero">
-        <div className="idz-hero-in">
-          <span className="idz-pill">🌸 {L(t("P.A. Properties × Hankyu Hanshin Properties", "P.A. Properties × 阪急阪神不動産"))}</span>
-          <h1>Idesia Dasmariñas<small> · {L(t("San Agustin, Dasmariñas, Cavite", "カビテ州ダスマリニャス市サン・アグスティン"))}</small></h1>
-          <p>{L(t("Happier residents in every Idesia home. Anabuki's Japanese-standard community care, with AI that answers residents in seconds, fixes problems before they grow, and shows every peso to the HOA.",
-            "すべてのIdesiaの住まいに、もっと笑顔を。穴吹の日本品質のコミュニティ管理に、住民へ数秒で応えるAI、問題が大きくなる前の対応、そして管理組合へのお金の完全な見える化を。"))}</p>
-          <button type="button" ref={heroCta} className="idz-cta" onClick={start}>
-            <span className="idz-cta-play" aria-hidden="true">▶</span>
-            <span><b>{L(t("Watch the 90-second tour", "90秒ツアーを見る"))}</b><small>{L(t(googleKey ? "English voice-over · Japanese captions · real 3D flyover" : "English voice-over · Japanese captions · live 3D", googleKey ? "英語ナレーション・日本語字幕・実景3D空撮" : "英語ナレーション・日本語字幕・ライブ3D"))}</small></span>
-          </button>
-          <div className="idz-kpis">
-            <Kpi v={`${s.happyScore}`} u="/100" l={L(t("resident happiness", "住民満足度"))} />
-            <Kpi v={pct(s.collect)} l={L(t("dues paid on time", "管理費の期限内支払率"))} />
-            <Kpi v={`${s.open}`} l={L(t(`open requests · ${s.late} late`, `対応中の依頼・期限超過${s.late}件`))} />
-            <Kpi v="4.2" u={L(t(" h", "時間"))} l={L(t("average time to fix", "平均対応時間"))} />
-          </div>
-        </div>
-        <div className="idz-note">{L(t("Concept demo prepared for Anabuki and Hankyu Hanshin. Sample data, not an official product.", "穴吹・阪急阪神さま向けのコンセプトデモです。サンプルデータであり、公式の製品ではありません。"))}</div>
-      </section>
-
-      <nav className="idz-roles" aria-label={L(t("View as", "表示する立場"))}>
-        {ROLES.map((r) => (
-          <button key={r.k} type="button" className={role === r.k ? "on" : ""} aria-pressed={role === r.k} onClick={() => setRole(r.k)}>
-            <span aria-hidden="true">{r.icon}</span><span><b>{L(r.name)}</b><small>{L(r.sub)}</small></span>
-          </button>))}
-      </nav>
-
-      <Twin lang={lang} onToast={setToast} tour={phase !== "off" && step != null ? STEPS[step] : null} googleKey={googleKey}>
-        {phase !== "off" && <div className="idz-bars" aria-hidden="true" />}
-        {phase === "intro" && googleKey && <FlyIntro googleKey={googleKey} lang={lang} hour={manilaHour()} weather={liveWx?.weather ?? "clear"} onDone={() => setPhase((p) => (p === "intro" ? "steps" : p))} />}
-        {phase === "intro" && <TitleCard lang={lang} out={titleOut} />}
-        {phase === "intro" && <button type="button" className="idz-tour-x" onClick={stop} aria-label={L(t("Stop", "終了"))}>✕</button>}
-        {phase === "steps" && step != null && <>
-          <div className="idz-chapter" key={"c" + step + lang}><span>{L(t("Chapter", "チャプター"))} {step + 1}/{STEPS.length}</span><b>{L(STEPS[step].title)}</b></div>
-          <StatCard s={STEPS[step].stat} lang={lang} k={step + lang} />
-          <div className="idz-cap" role="region" aria-live="polite">
-            <div className="idz-cap-top"><b>{step + 1}/{STEPS.length} · {L(STEPS[step].title)}</b>
-              <span className="idz-cap-btns">
-                <button type="button" onClick={() => setVoice((v) => !v)} aria-label={L(t("Voice-over on or off", "ナレーションのオン・オフ"))}>{voice ? "🔊" : "🔇"}</button>
-                <button type="button" onClick={() => go(step - 1)} disabled={step === 0} aria-label={L(t("Back", "戻る"))}>◀</button>
-                <button type="button" onClick={() => go(step + 1)} aria-label={L(t("Next", "次へ"))}>▶</button>
-                <button type="button" onClick={stop} aria-label={L(t("Stop", "終了"))}>✕</button>
-              </span></div>
-            {lang === "ja" ? <><p className="idz-sub-ja">{STEPS[step].text.ja}</p><Spoken text={STEPS[step].text.en} upto={said * STEPS[step].text.en.length} small /></>
-              : <><Spoken text={STEPS[step].text.en} upto={said * STEPS[step].text.en.length} /><p className="idz-sub-ja small">{STEPS[step].text.ja}</p></>}
-            <div className="idz-dots">{STEPS.map((_, i) => <i key={i} className={i === step ? "on" : i < step ? "done" : ""} />)}</div>
-          </div></>}
-        {phase === "finale" && <Finale lang={lang} kpis={FINALE_KPIS} onReplay={start} onExplore={stop} onOtherLang={() => { restartIn.current = true; setLang(lang === "en" ? "ja" : "en"); }} />}
-      </Twin>
+      {header}
+      {hero}
+      {roleNav(role, setRole)}
+      {twin}
       {fab && phase === "off" && <button type="button" className="idz-fab" onClick={start}><span className="idz-cta-play" aria-hidden="true">▶</span>{L(t("90-second tour", "90秒ツアー"))}</button>}
       <Briefing lang={lang} />
-
-      {role === "resident" && <Resident lang={lang} onToast={setToast} />}
-      {role === "board" && <Board lang={lang} onToast={setToast} />}
-      {role === "manager" && <Manager lang={lang} onToast={setToast} />}
-      {role === "hq" && <Hq lang={lang} />}
-      <Modules role={role} lang={lang} onToast={setToast} />
-
-      <section className="card idz-src">
-        <h3>{L(t("Sources and assumptions", "出典と前提"))}</h3>
-        <ul className="idz-facts">{Object.values(FACTS).map((f) => <li key={f.en}>{L(f)}</li>)}</ul>
-        <p className="hint">{L(t(`The 3D village shows ${HOUSES.length} sample homes on a simplified street plan, not the real subdivision. Every household, name, request, peso figure, score and bid is illustrative. Public facts above come from:`,
-          `3Dの街並みは簡略化した区画にサンプル住宅${HOUSES.length}戸を配置したもので、実際の区画図ではありません。世帯・氏名・依頼・金額・スコア・入札はすべて例示です。上記の公開情報の出典:`))}</p>
-        <ul className="idz-links">{SOURCES.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.label}</a></li>)}</ul>
-        <p className="hint">{L(t("Concept demo prepared for Anabuki and Hankyu Hanshin. Sample data, not an official product. Anabuki, Idesia and Hankyu Hanshin names belong to their owners.", "穴吹・阪急阪神さま向けのコンセプトデモです。サンプルデータであり、公式の製品ではありません。穴吹・Idesia・阪急阪神の名称は各社に帰属します。"))}</p>
-      </section>
-      {toast && <div className="idz-toast" role="status">{toast}</div>}
+      {panel(role)}
+      {sources}
+      {toastEl}
     </div>
   );
 }
@@ -291,6 +368,7 @@ export function useLiveWx() {
 }
 
 export type TourStep = { lens: Lens; sky: SkyMode; cam: [[number, number, number], [number, number, number]]; pick?: number | null; text: T; title: T; stat: Stat };
+let flownOnce = false; // the photoreal opening plays once per page visit, even if the 3D tab is reopened
 function Twin({ lang, onToast, tour, googleKey, children }: { lang: Lang; onToast: (s: string) => void; tour?: TourStep | null; googleKey?: string; children?: React.ReactNode }) {
   const L = (x: T) => x[lang];
   const host = useRef<HTMLDivElement>(null);
@@ -312,13 +390,14 @@ function Twin({ lang, onToast, tour, googleKey, children }: { lang: Lang; onToas
   const skyState: SkyState = skyMode === "live" ? { hour: clock, weather: wx?.weather ?? "clear" } : skyMode === "day" ? { hour: 10.5, weather: "clear" } : skyMode === "sunset" ? { hour: 17.9, weather: "clear" }
     : skyMode === "night" ? { hour: 21, weather: "clear" } : skyMode === "rain" ? { hour: 15, weather: "rain" } : skyMode === "typhoon" ? { hour: 16, weather: "storm" } : { hour: clock, weather: "clear" };
   const skyRef = useRef(skyState); skyRef.current = skyState;
+  const tourRef = useRef(tour); tourRef.current = tour;
   // Photoreal opening: plays once when the village first scrolls into view (Google key only), and on "Fly in".
   const [flying, setFlying] = useState(false);
-  const flown = useRef(false);
+  const flown = useRef(flownOnce);
   const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!googleKey || view !== "3d" || flown.current || !wrap.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !flown.current && !tour) { flown.current = true; setFlying(true); io.disconnect(); } }, { threshold: 0.55 });
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !flown.current && !tour) { flown.current = flownOnce = true; setFlying(true); io.disconnect(); } }, { threshold: 0.55 });
     io.observe(wrap.current); return () => io.disconnect();
   }, [googleKey, view, tour]);
   useEffect(() => { if (tour) setFlying(false); }, [tour]);
@@ -354,6 +433,8 @@ function Twin({ lang, onToast, tour, googleKey, children }: { lang: Lang; onToas
         sceneRef.current = createIdesiaScene({ host: host.current, houses: HOUSES, amenities: AMENITIES, names, dark: readDark(), motion: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
           onPick: (i) => { setSel(i); setAm(null); }, onAmenity: (id) => { setAm(id); setSel(null); } });
         paint(); sceneRef.current.setSky(skyRef.current);
+        const tr = tourRef.current, sc = sceneRef.current; // tour started before the 3D loaded (Mobile layout): land on its camera
+        if (tr) setTimeout(() => sc.flyTo(tr.cam[0], tr.cam[1], 3), 60);
       } catch (e) { console.error("3D failed", e); setView("2d"); }
     }).catch(() => setView("2d"));
     return () => { alive = false; sceneRef.current?.dispose(); sceneRef.current = null; };
@@ -378,7 +459,7 @@ function Twin({ lang, onToast, tour, googleKey, children }: { lang: Lang; onToas
           <button type="button" className={"chip" + (view === "3d" ? " on" : "")} onClick={() => setView("3d")}>3D</button>
           <button type="button" className={"chip" + (view === "2d" ? " on" : "")} onClick={() => setView("2d")}>{L(t("Map", "地図"))}</button>
           {view === "3d" && <button type="button" className="chip" onClick={() => sceneRef.current?.reset()}>↺ {L(t("Reset", "リセット"))}</button>}
-          {view === "3d" && googleKey && !tour && <button type="button" className="chip" onClick={() => { flown.current = true; setFlying(true); }}>🛰️ {L(t("Fly in from Manila Bay", "マニラ湾から空撮"))}</button>}
+          {view === "3d" && googleKey && !tour && <button type="button" className="chip" onClick={() => { flown.current = flownOnce = true; setFlying(true); }}>🛰️ {L(t("Fly in from Manila Bay", "マニラ湾から空撮"))}</button>}
         </div>
       </div>
       <div className="idz-lenses" role="tablist">{LENS_ORDER.map((k) => (

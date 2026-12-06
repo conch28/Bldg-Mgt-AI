@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { demoMode } from "@/lib/env";
 import IdesiaDemo from "@/components/idesia/IdesiaDemo";
 
@@ -16,5 +17,7 @@ export default function Idesia() {
   if (!demoMode()) redirect("/login");
   // Optional Google Photorealistic 3D Tiles flyover (same key as the city map). Without it the page opens on our model.
   const googleKey = process.env.GOOGLE_MAPS_API_KEY || process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || undefined;
-  return <IdesiaDemo googleKey={googleKey} />;
+  // Phones open in the Mobile layout (tabs at the top); the Desktop / Mobile switch beside the language switch changes it.
+  const phone = /Mobi|iPhone|Android/i.test(headers().get("user-agent") ?? "");
+  return <IdesiaDemo googleKey={googleKey} phone={phone} />;
 }
