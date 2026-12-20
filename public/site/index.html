@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property Mgt AI · Happier residents, through innovation and heartfelt service</title>
+<meta name="claude:search" content="A cinematic, scroll-driven marketing website for an AI-first condominium and building management company. Scrolling flies a camera around a glowing 3D night tower whose windows light up, flash red with complaints, then turn gold as an AI scan passes. Sections speak to condo boards, developers and investors, with phone screenshots of the live app.">
+<meta name="description" content="AI-first condominium and building management in the Philippines. Replies in minutes, repairs on a clock, live finances for the board, and one goal: happier residents.">
+<meta name="theme-color" content="#05070d">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:title" content="Every window is a home. · Property Mgt AI">
+<meta property="og:description" content="AI-first building management in the Philippines. One goal: happier residents.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/styles.css">
+<script src="site.config.js"></script>
+<script src="assets/js-on.js"></script>
+</head>
+<body>
+
+<!-- Preloader -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader__inner">
+    <div class="loader__label mono">Lighting up the building</div>
+    <div class="loader__count"><span id="loaderNum">0</span><small>%</small></div>
+    <div class="loader__bar"><i id="loaderBar"></i></div>
+  </div>
+</div>
+
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro__bar intro__bar--t"></div>
+  <div class="intro__bar intro__bar--b"></div>
+  <div class="intro__cards">
+    <p class="intro__card mono" data-at="0">Metro Manila · 11:47 PM</p>
+    <p class="intro__card intro__card--big" data-at="1">Somewhere up there, a lola is still waiting for a plumber.</p>
+    <p class="intro__card intro__card--big" data-at="2"><em>Not tonight.</em></p>
+  </div>
+  <button class="intro__skip mono" id="introSkip" type="button">Skip intro →</button>
+</div>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="veil" id="veil" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+<div class="cursor" id="cursor" aria-hidden="true"></div>
+<div class="story" id="story" role="dialog" aria-live="polite" hidden>
+  <span class="story__line"></span>
+  <div class="story__box">
+    <p class="story__unit mono" id="storyUnit"></p>
+    <h4 id="storyWho"></h4>
+    <p id="storyText"></p>
+    <p class="story__note mono">Illustrative story · tap another window</p>
+  </div>
+</div>
+
+<!-- HUD -->
+<div class="hud hud--tl mono" aria-hidden="true"><span class="dot"></span> LIVE · 14.5547° N 121.0244° E</div>
+<div class="lift mono" aria-hidden="true"><span class="lift__arrow" id="liftArrow">▲</span><span class="lift__fl">FL</span><b id="liftNum">01</b></div>
+<div class="hud hud--bl mono" aria-hidden="true">
+  <div class="hud__row"><span>Happiness index</span><b id="hudHappy">62</b></div>
+  <div class="hud__row"><span>Open requests</span><b id="hudOpen">148</b></div>
+  <div class="hud__row"><span>Homes lit</span><b id="hudLit">0</b></div>
+</div>
+<nav class="rail mono" id="rail" aria-label="Chapters"></nav>
+
+<header class="nav">
+  <a href="#top" class="brand" aria-label="Home">
+    <span class="brand__mark" data-brand-short>PMA</span>
+    <span class="brand__name" data-brand>Property Mgt AI</span>
+  </a>
+  <div class="nav__links">
+    <a href="#boards">Boards</a>
+    <a href="#developers">Developers</a>
+    <a href="#investors">Investors</a>
+  </div>
+  <div class="nav__right">
+    <button class="sound mono" id="sound" aria-pressed="false" title="Ambient sound"><span class="sound__bars"><i></i><i></i><i></i><i></i></span><span class="sound__label">Sound</span></button>
+    <a class="btn btn--small magnetic" data-demo target="_blank" rel="noopener" href="https://bldg-mgt-ai.vercel.app">See it live <span class="arrow">↗</span></a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- 0 · HERO -->
+  <section class="scene hero" data-k="0" data-chapter="Home">
+    <div class="wrap">
+      <p class="eyebrow mono" data-reveal>AI-first building management · Philippines</p>
+      <h1 class="display" data-split>Every window<br>is a <em>home.</em></h1>
+      <p class="lede" data-reveal>We run condominiums with AI that never sleeps and people who genuinely care. <strong>One goal: happier residents.</strong></p>
+      <div class="hero__cta" data-reveal>
+        <a class="btn magnetic" data-demo target="_blank" rel="noopener" href="https://bldg-mgt-ai.vercel.app">Try the live demo <span class="arrow">↗</span></a>
+        <a class="btn btn--ghost magnetic" href="#boards">For condo boards</a>
+      </div>
+    </div>
+    <div class="tapcue mono" id="tapcue"><span class="tapcue__ring"></span>Tap any window to meet who lives there</div>
+    <div class="scrollcue mono"><span>Scroll to light up the building</span><i></i></div>
+  </section>
+
+  <!-- 1 · FAMILIES -->
+  <section class="scene" data-k="1" data-chapter="Families">
+    <div class="wrap wrap--right">
+      <p class="eyebrow mono" data-reveal>01 · Who we work for</p>
+      <h2 class="h2" data-split>Behind each light, <em>a family.</em></h2>
+      <p class="body" data-reveal>A lola waiting on a leak fix. A young couple in their first home. A board volunteer giving up another Saturday to chase a contractor. Building management should feel like someone is finally looking after them.</p>
+    </div>
+  </section>
+
+  <!-- 2 · THE PROBLEM -->
+  <section class="scene problem" data-k="2" data-chapter="Waiting">
+    <div class="chips" aria-hidden="true">
+      <span class="chip">Leak reported · day 9 · no update</span>
+      <span class="chip">“Where did our dues go?”</span>
+      <span class="chip">“Ilang beses na po akong nag-follow up…”</span>
+      <span class="chip">Aircon repair · week 3</span>
+      <span class="chip">Board report · 2 months late</span>
+      <span class="chip">Elevator down · again</span>
+    </div>
+    <div class="wrap">
+      <p class="eyebrow eyebrow--red mono" data-reveal>02 · The way it works today</p>
+      <h2 class="h2" data-split>Too many residents are still <em>waiting.</em></h2>
+      <p class="body" data-reveal>Days for a reply. Weeks for a repair. Months for a straight answer on where the money went. Not because people don’t care, but because the old way runs on paper, phone calls and group chats.</p>
+    </div>
+  </section>
+
+  <!-- 3 · THE SCAN -->
+  <section class="scene scan" data-k="3" data-chapter="Listening">
+    <div class="wrap">
+      <p class="eyebrow eyebrow--cyan mono" data-reveal>03 · Then the building learns to listen</p>
+      <h2 class="h2" data-split>Every request heard. <em>Every one answered.</em></h2>
+      <div class="stats">
+        <div class="stat" data-reveal><b><span>&lt;</span><span data-count="5">5</span></b><small>min</small><p>First reply, any hour, in English or Taglish</p></div>
+        <div class="stat" data-reveal><b><span>&lt;</span><span data-count="2">2</span></b><small>hrs</small><p>Response to anything urgent</p></div>
+        <div class="stat" data-reveal><b><span>&lt;</span><span data-count="72">72</span></b><small>hrs</small><p>Routine repairs, fixed and photographed</p></div>
+        <div class="stat" data-reveal><b><span data-count="4.5" data-dec="1">4.5</span></b><small>/5</small><p>Resident happiness target we are paid on</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · HOW -->
+  <section class="scene how" data-k="4" data-chapter="How">
+    <div class="wrap">
+      <p class="eyebrow mono" data-reveal>04 · How it works</p>
+      <h2 class="h2" data-split>AI does the routine. <em>People do the caring.</em></h2>
+      <div class="pillars">
+        <article class="pillar" data-reveal data-tilt>
+          <span class="pillar__n mono">01</span>
+          <h3>Listen</h3>
+          <p>A 24/7 assistant in the app, Messenger and Viber. Residents type the way they talk, in English or Taglish, and get a real answer in minutes.</p>
+        </article>
+        <article class="pillar" data-reveal data-tilt>
+          <span class="pillar__n mono">02</span>
+          <h3>Act</h3>
+          <p>Snap a photo, get a ticket. The right technician is dispatched, every job runs on a clock, and nothing closes without a photo.</p>
+        </article>
+        <article class="pillar" data-reveal data-tilt>
+          <span class="pillar__n mono">03</span>
+          <h3>Show</h3>
+          <p>The board sees the building live: repairs, dues, bills and bank balances. Every peso traced, every report written for you.</p>
+        </article>
+        <article class="pillar" data-reveal data-tilt>
+          <span class="pillar__n mono">04</span>
+          <h3>Care</h3>
+          <p>Freed from paperwork, our people spend their time with residents. Their bonus depends on one number: how happy you are.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 5 · CHAT DEMO -->
+  <section class="scene chatdemo" data-k="5" data-chapter="One chat">
+    <div class="wrap chatdemo__grid">
+      <div>
+        <p class="eyebrow mono" data-reveal>05 · Watch one request</p>
+        <h2 class="h2" data-split>From “may tulo po” to <em>fixed,</em> in one chat.</h2>
+        <p class="body" data-reveal>Ana sends a photo at 9:14 in the morning. Nobody calls anyone. The AI reads the photo, finds the likely source upstairs, books the plumber and keeps her posted until it’s done.</p>
+        <div class="clock" data-reveal>
+          <span class="mono">Time to fix</span>
+          <b id="chatClock">0h 00m</b>
+          <div class="clock__steps mono"><span data-s="0">Reported</span><span data-s="1">Assigned</span><span data-s="2">On site</span><span data-s="3">Fixed</span></div>
+        </div>
+        <button class="btn btn--ghost btn--small magnetic" id="chatReplay" type="button">Play it again ↺</button>
+      </div>
+      <div class="device" data-reveal>
+        <div class="device__frame">
+          <div class="device__top"><span class="device__logo" data-brand-short>PMA</span><div><b>Helpdesk</b><small class="mono">AI · replies in minutes</small></div></div>
+          <div class="device__chat" id="chatLog"></div>
+          <div class="device__input"><span>Type in English or Taglish…</span><i>➤</i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · LIVE PRODUCT (horizontal) -->
+  <section class="scene reel" data-k="6" data-chapter="Live">
+    <div class="reel__sticky">
+      <div class="reel__head wrap">
+        <p class="eyebrow mono">06 · Live today, not a slide</p>
+        <h2 class="h2">Three taps to <em>anything.</em></h2>
+      </div>
+      <div class="reel__track" id="reelTrack">
+        <figure class="phone"><div class="phone__frame"><img loading="lazy" src="assets/shots/helpdesk.webp" alt="Helpdesk chat where a resident reports a problem"></div><figcaption><b>Report it like a text</b>Type in English or Taglish. The AI turns it into a ticket.</figcaption></figure>
+        <figure class="phone"><div class="phone__frame"><img loading="lazy" src="assets/shots/photo-ticket.webp" alt="Photo of a ceiling stain turned into a repair ticket"></div><figcaption><b>Snap a photo, get a fix</b>The AI reads the photo, sets urgency and books the tech.</figcaption></figure>
+        <figure class="phone"><div class="phone__frame"><img loading="lazy" src="assets/shots/owner-home.webp" alt="Owner home screen with dues and quick actions"></div><figcaption><b>Dues in seconds</b>GCash, Maya or card. Receipts filed for you.</figcaption></figure>
+        <figure class="phone"><div class="phone__frame"><img loading="lazy" src="assets/shots/sos.webp" alt="Emergency SOS screen"></div><figcaption><b>One-tap SOS</b>Guards and the manager alerted at once, by app and SMS.</figcaption></figure>
+        <figure class="phone"><div class="phone__frame"><img loading="lazy" src="assets/shots/front-desk.webp" alt="Front desk visitor pass check"></div><figcaption><b>Guest passes</b>Send a code, the lobby checks it. No more logbooks.</figcaption></figure>
+        <figure class="phone"><div class="phone__frame"><img loading="lazy" src="assets/shots/price-check.webp" alt="AI price check for renting out a unit"></div><figcaption><b>Rent out your unit</b>AI price check against your building, then one tap to list.</figcaption></figure>
+        <figure class="phone"><div class="phone__frame"><img loading="lazy" src="assets/shots/board-happiness.webp" alt="Board view of the resident happiness score"></div><figcaption><b>Happiness, live</b>The board sees how residents feel, every week.</figcaption></figure>
+        <figure class="phone"><div class="phone__frame"><img loading="lazy" src="assets/shots/manager-today.webp" alt="Property manager's prioritized day"></div><figcaption><b>A manager’s day, sorted</b>AI lines up what matters first, before 8 AM.</figcaption></figure>
+        <figure class="reel__end"><a class="btn magnetic" data-demo target="_blank" rel="noopener" href="https://bldg-mgt-ai.vercel.app">Open the live demo <span class="arrow">↗</span></a><p class="mono">One tap to sign in. No passwords.</p></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- marquee -->
+  <div class="marquee mono" aria-label="More features live in the demo">
+    <div class="marquee__row">
+      <span>Voice morning briefing</span><span>Early warnings</span><span>Typhoon mode</span><span>AGM proxies &amp; e-voting</span><span>Visitor passes</span><span>Energy &amp; water tracking</span><span>Lift &amp; generator health</span><span>Guard rounds</span><span>Anti-fraud purchasing</span><span>Messenger &amp; Viber AI</span><span>Condo-law Ask AI</span><span>Neighbour marketplace</span><span>Move-in checklists</span><span>Time-to-fix leaderboard</span>
+      <span>Voice morning briefing</span><span>Early warnings</span><span>Typhoon mode</span><span>AGM proxies &amp; e-voting</span><span>Visitor passes</span><span>Energy &amp; water tracking</span><span>Lift &amp; generator health</span><span>Guard rounds</span><span>Anti-fraud purchasing</span><span>Messenger &amp; Viber AI</span><span>Condo-law Ask AI</span><span>Neighbour marketplace</span><span>Move-in checklists</span><span>Time-to-fix leaderboard</span>
+    </div>
+  </div>
+
+  <!-- 6 · BOARDS -->
+  <section class="scene boards" id="boards" data-k="7" data-chapter="Boards">
+    <div class="wrap">
+      <p class="eyebrow mono" data-reveal>07 · For condo boards and owners</p>
+      <h2 class="h2" data-split>Finally, a manager <em>you can see.</em></h2>
+
+      <div class="split">
+        <div class="shot" data-reveal data-tilt>
+          <img loading="lazy" src="assets/shots/board-3d.webp" alt="Live 3D view of a two-tower building showing repairs by unit">
+          <span class="shot__tag mono"><span class="dot"></span> Your building, live</span>
+        </div>
+        <ul class="ticks" data-reveal>
+          <li><b>Every peso traced.</b> Live dues, bills and bank balances. No waiting for month-end.</li>
+          <li><b>Every repair on a clock.</b> Who took it, when, how long, with before-and-after photos.</li>
+          <li><b>Board reports written for you.</b> Plain English, every month, on time.</li>
+          <li><b>Paid on your happiness.</b> Our manager’s bonus depends on resident happiness, not paperwork.</li>
+          <li><b>Lower total cost.</b> We aim to come in about 10% below your current all-in management cost.</li>
+        </ul>
+      </div>
+
+      <div class="compare" data-reveal>
+        <div class="compare__row compare__head mono">
+          <span></span><span>Traditional manager</span><span>App-only software</span><span class="us" data-brand>Property Mgt AI</span>
+        </div>
+        <div class="compare__row"><span>Reply in minutes, 24/7</span><i class="no"></i><i class="part"></i><i class="yes"></i></div>
+        <div class="compare__row"><span>Every repair tracked on a clock</span><i class="part"></i><i class="part"></i><i class="yes"></i></div>
+        <div class="compare__row"><span>Live finances for the board</span><i class="no"></i><i class="part"></i><i class="yes"></i></div>
+        <div class="compare__row"><span>Full on-site team and accounting</span><i class="yes"></i><i class="no"></i><i class="yes"></i></div>
+        <div class="compare__row"><span>AI early warnings and forecasting</span><i class="no"></i><i class="no"></i><i class="yes"></i></div>
+        <div class="compare__row"><span>Staff rewarded on resident happiness</span><i class="no"></i><i class="no"></i><i class="yes"></i></div>
+        <p class="compare__note mono">● yes &nbsp; ◐ partly &nbsp; ○ no &nbsp;·&nbsp; The most advanced building management in the Philippines. We’d rather show you than tell you.</p>
+      </div>
+
+
+      <div class="tools">
+        <div class="calc" data-reveal>
+          <p class="mono calc__k">Savings estimator</p>
+          <h3>What could your building save?</h3>
+          <label class="calc__row"><span>Units in your building</span><b id="calcUnitsOut">400</b></label>
+          <input type="range" id="calcUnits" min="40" max="1500" step="10" value="400" aria-label="Units in your building">
+          <label class="calc__row" for="calcFee"><span>Current all-in management cost / month</span></label>
+          <div class="calc__peso"><span>₱</span><input id="calcFee" type="text" inputmode="numeric" value="550,000" aria-label="Current monthly management cost in pesos"></div>
+          <div class="calc__out">
+            <div><small class="mono">Per year, about</small><b id="calcSave">₱660,000</b><span>back in the reserve fund</span></div>
+            <div><small class="mono">Requests handled by AI / month</small><b id="calcReq">360</b><span>answered in minutes</span></div>
+            <div><small class="mono">Board hours freed / month</small><b id="calcHrs">24</b><span>no more chasing</span></div>
+          </div>
+          <p class="fine mono">Illustrative estimate using our ~10% target. We quote only after reading your current contract.</p>
+        </div>
+        <div class="ba" data-reveal>
+          <p class="mono calc__k">Drag to compare</p>
+          <div class="ba__stage" id="ba">
+            <div class="ba__side ba__before">
+              <span class="ba__tag mono">Before</span>
+              <div class="gc">
+                <p><b>Unit 15B</b> Sino po may number ng plumber? May tulo po ulit.</p>
+                <p><b>Unit 9A</b> Same po dito, 3 days na.</p>
+                <p><b>Unit 22C</b> Admin? Hello po?</p>
+                <p><b>Unit 15B</b> Ilang araw na po wala pa rin…</p>
+                <p><b>Unit 4F</b> Saan po napunta yung special assessment?</p>
+              </div>
+              <div class="ba__stats mono"><span>Reply <b>2 days</b></span><span>Fix <b>9 days</b></span><span>Report <b>when asked</b></span></div>
+            </div>
+            <div class="ba__side ba__after" id="baAfter">
+              <span class="ba__tag ba__tag--gold mono">After</span>
+              <div class="tk">
+                <p class="mono">Ticket #4821 · Leak · 15B</p>
+                <ol><li class="done">Reported 9:14 AM</li><li class="done">Plumber assigned 9:15 AM</li><li class="done">On site 10:28 AM</li><li class="done">Fixed 3:20 PM · photo attached</li></ol>
+                <p class="tk__rate">★★★★★ <span>“Ang bilis po!”</span></p>
+              </div>
+              <div class="ba__stats mono"><span>Reply <b>&lt; 5 min</b></span><span>Fix <b>same day</b></span><span>Report <b>live</b></span></div>
+            </div>
+            <div class="ba__handle" id="baHandle"><i>⟷</i></div>
+            <input type="range" id="baRange" min="0" max="100" value="50" aria-label="Compare before and after">
+          </div>
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step" data-reveal><span class="mono">Week 1</span><h4>We read everything</h4><p>Your contract, records and open issues, so the handover starts from the facts.</p></div>
+        <div class="step" data-reveal><span class="mono">Day 30</span><h4>Residents onboarded</h4><p>App live, chat live, every unit and asset in one place. Same faces at the lobby if you want them.</p></div>
+        <div class="step" data-reveal><span class="mono">Day 90</span><h4>First happiness report</h4><p>The board sees the before and after, in numbers. Kung hindi po kayo masaya, sasabihin namin agad.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · DEVELOPERS -->
+  <section class="scene devs" id="developers" data-k="8" data-chapter="Developers">
+    <div class="wrap">
+      <p class="eyebrow mono" data-reveal>08 · For developers and partners</p>
+      <h2 class="h2" data-split>Hand over buildings that <em>sell the next tower.</em></h2>
+      <div class="cards">
+        <article class="card" data-reveal data-tilt><span class="card__icon">◧</span><h3>Turnover-ready from day one</h3><p>Unit data, warranties, defects, permits and as-builts in one place, so turnover is calm instead of chaotic.</p></article>
+        <article class="card" data-reveal data-tilt><span class="card__icon">◎</span><h3>Your brand, our engine</h3><p>A resident app and service standard that carries your name long after the last unit is sold.</p></article>
+        <article class="card" data-reveal data-tilt><span class="card__icon">♡</span><h3>Happy residents refer</h3><p>A well-run building is the best showroom you have. Resale values hold, and buyers notice.</p></article>
+        <article class="card" data-reveal data-tilt><span class="card__icon">⌘</span><h3>Partner with us</h3><p>Property managers and developer PM arms can run our AI under their own name. We grow together.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · INVESTORS -->
+  <section class="scene investors" id="investors" data-k="9" data-chapter="Investors">
+    <div class="wrap">
+      <p class="eyebrow mono" data-reveal>09 · For investors</p>
+      <h2 class="h2" data-split>Lean by design. <em>Profitable from one building.</em></h2>
+      <div class="numbers">
+        <div class="num" data-reveal><b data-count="1">1</b><p>building to break even</p></div>
+        <div class="num" data-reveal><b>Mo.&nbsp;<span data-count="5">5</span></b><p>EBITDA-positive</p></div>
+        <div class="num" data-reveal><b data-count="30">30</b><p>buildings by year 3</p></div>
+        <div class="num" data-reveal><b>₱<span data-count="76.8" data-dec="1">76.8</span>M</b><p>year-3 revenue</p></div>
+      </div>
+      <p class="body body--wide" data-reveal>No big fixed team. AI handles the routine, vetted partners handle the field, and every new building adds margin instead of headcount. Most Philippine condominiums still run on spreadsheets, paper and group chats. We think that changes this decade, and we intend to lead it.</p>
+      <p class="fine mono" data-reveal>Figures are plan projections, not results. Full model and assumptions on request.</p>
+    </div>
+  </section>
+
+  <!-- 9 · FINALE -->
+  <section class="scene finale" data-k="10" data-chapter="Together">
+    <div class="wrap wrap--center">
+      <p class="eyebrow mono" data-reveal>10 · Together</p>
+      <h2 class="display display--finale" data-split>Let’s make your building the <em>happiest place</em> in <span data-city>Metro Manila.</span></h2>
+      <div class="hero__cta hero__cta--center" data-reveal>
+        <a class="btn magnetic" data-demo target="_blank" rel="noopener" href="https://bldg-mgt-ai.vercel.app">See the live demo <span class="arrow">↗</span></a>
+        <a class="btn btn--ghost magnetic" data-contact hidden href="#">Talk to us</a>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 11 · DAWN -->
+  <section class="scene dawn" data-k="11" data-chapter="Morning">
+    <div class="wrap wrap--center">
+      <p class="eyebrow mono" data-reveal>6:02 AM · the next morning</p>
+      <h2 class="display display--finale" data-split>Good morning, <em>Metro Manila.</em></h2>
+      <p class="body" data-reveal>Our ultimate goal: happier residents, through innovation and heartfelt service. Every night handled. Every morning a little better.</p>
+      <div class="hero__cta hero__cta--center" data-reveal>
+        <a class="btn magnetic" data-demo target="_blank" rel="noopener" href="https://bldg-mgt-ai.vercel.app">Start with the live demo <span class="arrow">↗</span></a>
+        <a class="btn btn--ghost magnetic" data-contact hidden href="#">Talk to us</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot mono">
+  <span>© 2026 <span data-brand>Property Mgt AI</span></span>
+  <span>Made in Manila · Salamat po</span>
+  <a href="#top">Back to top ↑</a>
+</footer>
+
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>
