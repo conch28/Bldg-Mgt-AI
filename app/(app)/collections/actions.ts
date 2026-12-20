@@ -8,6 +8,7 @@ import { draftReminder } from "@/lib/ai";
 import { sendSms } from "@/lib/notify";
 import { peso } from "@/lib/format";
 import { applyPayment } from "@/lib/billing";
+import { RECORD_METHODS } from "@/lib/protection";
 
 async function account(unitId: string) {
   const a = (await overdueAccounts()).find((x) => x.unitId === unitId);
@@ -37,7 +38,9 @@ export async function sendAction(unitId: string, text: string, tone: string) {
 
 export async function recordPayment(fd: FormData) {
   const u = await requireRole("MANAGER", "ADMIN");
-  const p = z.object({ unit: z.string().min(1), amount: z.coerce.number().positive().max(10_000_000), method: z.string().min(2).max(30), reference: z.string().min(2).max(60) }).parse(Object.fromEntries(fd));
+  // No cash: staff never take money in hand. Every payment must already be in Skyland's bank (or GCash/Maya) with a reference.
+  if (/cash/i.test(String(fd.get("method") ?? ""))) throw new Error("Staff don't accept cash. Ask the owner to pay in the app or deposit to Skyland's bank account.");
+  const p = z.object({ unit: z.string().min(1), amount: z.coerce.number().positive().max(10_000_000), method: z.enum(RECORD_METHODS), reference: z.string().min(2).max(60) }).parse(Object.fromEntries(fd));
   const unit = await prisma.unit.findFirst({ where: { code: p.unit.toUpperCase().trim() } });
   if (!unit) throw new Error(`Unit ${p.unit} not found`);
   await applyPayment(unit.id, p.amount, p.method, p.reference);

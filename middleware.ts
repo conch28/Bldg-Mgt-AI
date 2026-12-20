@@ -20,6 +20,7 @@ const RULES: [RegExp, string[]][] = [
   [/^\/(duties|integrity)(\/|$)/, ["BOARD", "MANAGER", "ADMIN"]],
   [/^\/(energy|meetings|equipment|channels)(\/|$)/, ["BOARD", "MANAGER", "ADMIN"]],
   [/^\/neighbors(\/|$)/, ["OWNER", "BOARD", "MANAGER", "ADMIN"]],
+  [/^\/protection(\/|$)/, ["OWNER", "BOARD", "MANAGER", "ADMIN", "GUARD"]],
   [/^\/frontdesk/, ["MANAGER", "ADMIN", "GUARD"]],
   [/^\/listings/, ["BOARD", "MANAGER", "ADMIN"]],
   [/^\/(moving|registrations|sos)(\/|$)/, ["OWNER", "MANAGER", "ADMIN", "GUARD"]],

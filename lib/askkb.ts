@@ -8,7 +8,7 @@
  * of restrictions, by-laws, house rules) can change the default rules, and they win where the law allows.
  */
 
-export const KB_REVIEWED = "2026-11-29";
+export const KB_REVIEWED = "2026-12-02";
 
 export type Escalate = "lawyer" | "manager" | "board" | "barangay" | "agency" | "emergency";
 export type Source = { label: string; url?: string };
@@ -25,7 +25,7 @@ export type Card = {
   link?: { href: string; label: string }; // the app page that does the next step
 };
 
-export const GROUPS = ["Dues & money", "Repairs & renovation", "Neighbours & pets", "Renting & selling", "Rights & privacy", "Meetings & the board", "Disputes & legal"] as const;
+export const GROUPS = ["Dues & money", "Repairs & renovation", "Neighbours & pets", "Renting & selling", "Rights & privacy", "Meetings & the board", "Protection & liability", "Disputes & legal"] as const;
 export type Group = (typeof GROUPS)[number];
 
 const RA4726 = { label: "RA 4726, The Condominium Act", url: "https://lawphil.net/statutes/repacts/ra1966/ra_4726_1966.html" };
@@ -33,6 +33,8 @@ const RCC = { label: "RA 11232, Revised Corporation Code", url: "https://lawphil
 const DPA = { label: "RA 10173, Data Privacy Act", url: "https://privacy.gov.ph/data-privacy-act/" };
 const CIVIL = { label: "Civil Code of the Philippines (RA 386)", url: "https://lawphil.net/statutes/repacts/ra1949/ra_386_1949.html" };
 const DOCS = { label: "Skyland master deed, by-laws and house rules (Documents page)" };
+const MSA = { label: "Building Mgt AI draft management agreement, Sections 7 to 9 (amounts to be agreed with the board)" };
+const PROTECT = { label: "Protection & accountability page (who answers for what)" };
 
 export const CARDS: Card[] = [
   /* ---------------- Dues & money ---------------- */
@@ -317,6 +319,63 @@ export const CARDS: Card[] = [
     escalate: "lawyer", link: { href: "/documents", label: "Documents" },
   },
 
+
+  /* ---------------- Protection & liability ---------------- */
+  {
+    id: "staff-theft", group: "Protection & liability", who: "all",
+    q: "Who pays if building staff lose or steal our money?",
+    keys: ["steal", "stole", "stolen", "theft", "nakaw", "ninakaw", "pinagnakawan", "missing funds", "missing money", "nawala ang pera", "embezzle", "pocketed", "fidelity", "fidelity bond", "fidelity guarantee", "bond", "who pays if staff", "staff took"],
+    answer: "Under our agreement, we do, for everyone we employ. We repay Skyland first and pursue our employee ourselves, and a fidelity guarantee insurance policy names Skyland as loss payee, so a claim is paid straight to Skyland. There is no cap for fraud or missing funds; the policy amount is being agreed with the board. The bigger protection is that staff never hold cash: dues go straight into Skyland's bank and payments need two board signatories. Under the Civil Code, liability for fraud can't be waived in advance.",
+    steps: ["Report it at once: it goes to the board within 24 hours and the root cause in writing within 7 days.", "The board decides on the incident: we repay, the insurer pays Skyland, or the agency repays for its own guard or cleaner."],
+    sources: [{ ...CIVIL, label: "Civil Code Art. 1170 and 1171 (liability for fraud and negligence; fraud can't be waived in advance)" }, { ...CIVIL, label: "Civil Code Art. 2180 (employers answer for their employees)" }, MSA, PROTECT],
+    escalate: "board", link: { href: "/protection", label: "Protection & accountability" },
+  },
+  {
+    id: "manager-negligence", group: "Protection & liability", who: "board",
+    q: "Is the property manager liable for ordinary negligence, not just fraud?",
+    keys: ["negligence", "negligent", "careless", "pabaya", "kapabayaan", "manager liable", "property manager liable", "liable for mistakes", "hold harmless", "held harmless", "indemnity", "wilful", "willful", "liability cap", "cap on liability"],
+    answer: "Under the Civil Code anyone who is negligent in carrying out a contract answers for the damage, unless the contract validly limits it. Skyland's 2011 agreement holds the manager harmless except for crimes, dishonesty, wilful negligence or breach (s19), so plain carelessness would be argued. Our agreement has no hold-harmless clause for us: we answer for our own negligence and our staff's, up to a yearly cap for honest mistakes, with no cap for fraud, wilful misconduct, gross negligence, missing funds or a resident data breach. Liability insurance backs it. The cap and policy amounts are being agreed with the board and its lawyer.",
+    steps: ["Ask the board's lawyer to compare s19 of the 2011 agreement with Sections 7 to 9 of ours.", "Agree the cap and insurance amounts from actual insurer quotes before signing."],
+    sources: [{ ...CIVIL, label: "Civil Code Art. 1170, 1172 and 1173 (negligence in performing obligations)" }, MSA, PROTECT],
+    escalate: "lawyer", link: { href: "/protection?tab=compare", label: "Old vs new contract" },
+  },
+  {
+    id: "engineering-liability", group: "Protection & liability", who: "board",
+    q: "Who is liable if a lift, pump or fire system fails because maintenance was skipped?",
+    keys: ["lift failed", "elevator failed", "pump failed", "genset", "generator failed", "maintenance skipped", "missed maintenance", "preventive maintenance", "fire pump", "sprinkler", "engineering negligence", "breakdown", "nasira dahil", "who is liable if"],
+    answer: "If the task was on our maintenance schedule and we missed it, we answer for the damage, and our liability insurance backs that. If a specialist contractor did poor work on a lift, genset or fire system, the contractor answers under its contract and warranty, and we answer for supervising and reporting it. A missed safety-critical task is reported to the board within 24 hours, not found at the yearly audit.",
+    steps: ["Check the maintenance calendar: a missed task shows red with who owned it.", "For a contractor fault, we file the warranty claim and chase it for Skyland."],
+    sources: [{ ...CIVIL, label: "Civil Code Art. 1170 and 1173 (negligence in performing obligations)" }, MSA, PROTECT],
+    escalate: "board", link: { href: "/maintenance", label: "Maintenance calendar" },
+  },
+  {
+    id: "agency-staff", group: "Protection & liability", who: "board",
+    q: "Who answers for agency guards and cleaners?",
+    keys: ["guard", "guards", "security agency", "agency", "janitor", "janitress", "cleaner", "cleaners", "outsourced", "contractor staff", "sekyu"],
+    answer: "The licensed security agency or registered service contractor employs them, answers for its own people and carries its own bond. We supervise them day to day, report any lapse to the board within 24 hours and pursue the agency for Skyland. Guard agencies must be licensed under the Private Security Services Industry Act, and service contractors registered with DOLE; we check both before any contract.",
+    steps: ["Keep each agency's licence, registration and bond on file in Documents.", "Record any lapse as an incident so the agency's repayment is tracked."],
+    sources: [{ label: "RA 11917, Private Security Services Industry Act" }, { label: "DOLE Department Order 174-17 (contracting and subcontracting)" }, PROTECT],
+    escalate: "board", link: { href: "/protection", label: "Who employs whom" },
+  },
+  {
+    id: "pay-cash", group: "Protection & liability", who: "owner",
+    q: "Can I pay my dues in cash to the admin office or a guard?",
+    keys: ["cash", "pay cash", "in cash", "cash payment", "bayad cash", "abot ko", "iabot", "pay the guard", "pay the admin", "is my payment safe", "safe to pay", "where does my money go"],
+    answer: "Please don't po. Staff never accept cash, for dues, fees, deposits or fines. Pay by GCash, Maya or card in the app, or deposit to Skyland's bank account with your unit number as reference. Your money goes straight to Skyland's account and never passes through us or the staff. If anyone asks you for cash, please tell us.",
+    steps: ["Pay from Bills & dues in the app.", "If someone asked for cash, raise it in My concerns. It goes to management and the board."],
+    sources: [{ label: "House rules §7.2 (how to pay)" }, PROTECT],
+    escalate: "manager", link: { href: "/my", label: "Pay my dues" },
+  },
+  {
+    id: "incident-reporting", group: "Protection & liability", who: "all",
+    q: "How fast is the board told about a loss or safety incident?",
+    keys: ["incident", "incident report", "accident", "loss", "na-aksidente", "aksidente", "24 hours", "root cause", "how fast", "report to the board"],
+    answer: "Within 24 hours of it being found. Any staff member can flag it in one step, which texts the board at once. Management then sends the full report within 24 hours and the root cause and fix in writing within 7 days. The board records who makes Skyland whole: we repay, the insurer pays Skyland, or the agency repays.",
+    steps: ["Residents: report it through My concerns or SOS if anyone is in danger.", "Board: follow each incident's clock on the overview page."],
+    sources: [MSA, PROTECT],
+    escalate: "board", link: { href: "/protection?tab=incidents", label: "Incidents" },
+  },
+
   /* ---------------- Disputes & legal ---------------- */
   {
     id: "where-to-file", group: "Disputes & legal", who: "all",
@@ -349,8 +408,8 @@ export const CARDS: Card[] = [
 
 /** Starter questions per role, shown as chips. */
 export const STARTERS: Record<"owner" | "board", string[]> = {
-  owner: ["Water is leaking from the unit above. Who pays?", "Do I have to pay dues if I'm unhappy?", "Can I rent out my unit on Airbnb?", "Maingay ang kapitbahay ko, ano pwede gawin?", "Can I see the condo's financial statements?", "Pwede ba ang aso sa unit?"],
-  board: ["Can we post the delinquent owners list?", "How do we change property managers safely?", "Quorum and proxies for the AGM?", "Can we lease the roof to a telco?", "When are trustees personally liable?", "Are dues subject to VAT?"],
+  owner: ["Water is leaking from the unit above. Who pays?", "Do I have to pay dues if I'm unhappy?", "Can I rent out my unit on Airbnb?", "Maingay ang kapitbahay ko, ano pwede gawin?", "Can I see the condo's financial statements?", "Pwede ba ang aso sa unit?", "Can I pay my dues in cash to the guard?"],
+  board: ["Can we post the delinquent owners list?", "How do we change property managers safely?", "Quorum and proxies for the AGM?", "Can we lease the roof to a telco?", "When are trustees personally liable?", "Who pays if staff steal our dues?", "Are dues subject to VAT?"],
 };
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s-]/gu, " ");

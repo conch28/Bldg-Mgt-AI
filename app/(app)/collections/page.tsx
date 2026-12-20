@@ -7,6 +7,7 @@ import SubmitButton from "@/components/SubmitButton";
 import { collectionTrend, overdueAccounts } from "@/lib/metrics";
 import { peso, pesoK, monthLabel, currentPeriod, fmtDate } from "@/lib/format";
 import { recordPayment } from "./actions";
+import { RECORD_METHODS } from "@/lib/protection";
 
 export const dynamic = "force-dynamic";
 
@@ -45,12 +46,12 @@ export default async function Collections() {
           <div className="card"><h3>Collection rate, last 12 months</h3>
             <LineChart vals={trend.slice(0, -1).map((t) => t.rate)} labels={trend.slice(0, -1).map((t) => monthLabel(t.period))} min={76} max={100} fmt={(v) => v.toFixed(0) + "%"} /></div>
         </div>
-        {u.role !== "BOARD" && <div className="card"><h3>Record a payment</h3><div className="hint">For bank deposits, cheques and cash at the admin office. Applied to the oldest unpaid month first.</div>
+        {u.role !== "BOARD" && <div className="card"><h3>Record a payment</h3><div className="hint">For deposits and transfers into Skyland&apos;s bank account, matched to the bank statement. Applied to the oldest unpaid month first. <b>Staff never accept cash</b>, so there is no cash option.</div>
           <form action={recordPayment} className="inline-form" style={{ marginTop: 12 }}>
             <input name="unit" required placeholder="Unit, e.g. 1202B" aria-label="Unit" style={{ width: 120 }} />
             <input name="amount" required type="number" step="0.01" min="1" placeholder="Amount (₱)" aria-label="Amount" style={{ width: 130 }} />
-            <select name="method" aria-label="Method"><option>Bank transfer</option><option>Cheque</option><option>Cash</option><option>GCash</option><option>Maya</option></select>
-            <input name="reference" required placeholder="OR / reference no." aria-label="Reference" style={{ width: 160 }} />
+            <select name="method" aria-label="Method">{RECORD_METHODS.map((m) => <option key={m}>{m}</option>)}</select>
+            <input name="reference" required placeholder="Deposit slip / bank ref no." aria-label="Reference" style={{ width: 160 }} />
             <SubmitButton label="Record payment" small />
           </form></div>}
       </main>

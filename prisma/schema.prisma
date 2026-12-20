@@ -1291,3 +1291,32 @@ model VendorBill {
 
   @@index([status, dueDate])
 }
+
+/// A loss, safety incident or missed safety-critical task. Clocks (lib/protection.ts): full report to the board
+/// within 24 hours of discovery, root cause and fix in writing within 7 days, then the board records who pays.
+model Incident {
+  id           String    @id @default(cuid())
+  number       Int       @unique @default(autoincrement())
+  buildingId   String
+  kind         String // MONEY | SAFETY | MAINTENANCE | PROPERTY | DATA
+  title        String
+  details      String    @default("")
+  amount       Decimal?  @db.Decimal(14, 2)
+  employer     String    @default("US") // whose people were involved: US | AGENCY | CONTRACTOR | NONE
+  discoveredAt DateTime
+  flaggedBy    String
+  reportedAt   DateTime? // full report to the board
+  action       String? // what was done straight away
+  rootCause    String?
+  fix          String?
+  rootCauseAt  DateTime?
+  outcome      String? // WE_REPAY | INSURANCE | AGENCY | NO_LOSS
+  status       String    @default("FLAGGED") // FLAGGED | REPORTED | ROOT_CAUSE | CLOSED
+  closedAt     DateTime?
+  closedBy     String?
+  timeline     Json      @default("[]") // [{ at, by, text }]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([buildingId, status])
+}

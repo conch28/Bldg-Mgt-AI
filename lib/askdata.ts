@@ -13,6 +13,7 @@ import { controlFlags } from "./procurement";
 import { complianceSummary, deadlineName, dueText, type Deadline } from "./compliance";
 import { billProgress, canApproveBill } from "./payables";
 import { COMMITTEES } from "./routing";
+import { INCIDENT_KINDS, OUTCOMES, nextClock, type IncidentKind } from "./protection";
 
 export type Link = { label: string; href: string };
 export type Live = { reply: string; links: Link[]; next: string[] };
@@ -83,7 +84,7 @@ async function ownerCompliance(user: SessionUser): Promise<Live> {
 
 async function boardFacts(user: SessionUser) {
   const period = currentPeriod();
-  const [hap, overdue, sla, sign, escalated, openWO, bills, flags, comp, vbills] = await Promise.all([
+  const [hap, overdue, sla, sign, escalated, openWO, bills, flags, comp, vbills, incidents] = await Promise.all([
     happinessNow(), overdueAccounts(), slaStats(30),
     prisma.purchaseRequest.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 5 }),
     prisma.workOrder.findMany({ where: { status: "ESCALATED" }, take: 3, orderBy: { createdAt: "desc" } }),
@@ -92,10 +93,12 @@ async function boardFacts(user: SessionUser) {
     controlFlags().catch(() => []),
     complianceSummary(user.buildingId).catch(() => null),
     prisma.vendorBill.findMany({ where: { status: { in: ["FOR_APPROVAL", "APPROVED"] } }, orderBy: { dueDate: "asc" } }).catch(() => []),
+    prisma.incident.findMany({ where: { buildingId: user.buildingId }, orderBy: { discoveredAt: "desc" }, take: 20 }).catch(() => []),
   ]);
   const myBills = vbills.filter((b) => canApproveBill(b, user).ok);
   const billed = Number(bills._sum.amount ?? 0), paid = Number(bills._sum.paid ?? 0);
-  return { hap, overdue, sla, sign, escalated, openWO, billed, paid, pct: billed ? (paid / billed) * 100 : 0, period, flags, comp, vbills, myBills };
+  const openInc = incidents.filter((i) => i.status !== "CLOSED");
+  return { hap, overdue, sla, sign, escalated, openWO, billed, paid, pct: billed ? (paid / billed) * 100 : 0, period, flags, comp, vbills, myBills, incidents, openInc };
 }
 type BF = Awaited<ReturnType<typeof boardFacts>>;
 
@@ -113,6 +116,7 @@ function boardSummary(f: BF): Live {
       ...(f.comp ? [f.comp.overdue.length ? `- **${f.comp.overdue.length} government deadline${f.comp.overdue.length > 1 ? "s" : ""} late**: ${f.comp.overdue.slice(0, 2).map((d) => `${deadlineName(d)}, ${whoHas(d)}`).join("; ")}.` : `- **Taxes, remittances and permits: nothing late.**${f.comp.next[0] ? ` Next: ${deadlineName(f.comp.next[0])}, ${dueText(f.comp.next[0])}.` : ""}`] : []),
       ...(f.myBills.length ? [`- **${f.myBills.length} supplier bill${f.myBills.length > 1 ? "s" : ""}** waiting for your approval (${peso(f.myBills.reduce((s, b) => s + Number(b.amount), 0))}).`] : []),
       ...(f.flags.length ? [`- **${f.flags.length} spending red flag${f.flags.length > 1 ? "s" : ""}** worth a look.`] : []),
+      ...(f.openInc.length ? [`- **${f.openInc.length} open incident${f.openInc.length > 1 ? "s" : ""}**: ${f.openInc.slice(0, 2).map(incLine).join("; ")}.`] : []),
     ].join("\n"),
     links: [{ label: "Building overview", href: "/board" }, { label: "Accounting & compliance", href: "/accounting" }], next: ["What needs my approval?", "Any late taxes or permits?", "Who is behind on dues?"],
   };
@@ -163,6 +167,16 @@ function boardPayables(f: BF): Live {
   };
 }
 
+const incLine = (i: BF["incidents"][number]) => { const c = nextClock(i); return `IR-${i.number} ${i.title}${c ? ` (${c.label.toLowerCase()}: ${c.left})` : " (root cause in, board to decide)"}`; };
+function boardIncidents(f: BF): Live {
+  const closed = f.incidents.filter((i) => i.status === "CLOSED").slice(0, 3);
+  const open = f.openInc.map((i) => `- ${INCIDENT_KINDS[i.kind as IncidentKind]?.icon ?? ""} **${incLine(i)}**${i.amount ? `, ${peso(Number(i.amount))} at stake` : ""}`);
+  return {
+    reply: `${open.length ? `**${open.length} open incident${open.length > 1 ? "s" : ""}:**\n${open.join("\n")}` : "**No open incidents.** 👍"}${closed.length ? `\n\n**Recently closed:**\n${closed.map((i) => `- IR-${i.number} ${i.title}: ${OUTCOMES[i.outcome as keyof typeof OUTCOMES] ?? "closed"}`).join("\n")}` : ""}\n\nEvery loss, injury or missed safety check reaches the board within 24 hours, with the root cause in writing within 7 days.`,
+    links: [{ label: "Incidents", href: "/protection?tab=incidents" }], next: ["Who pays if staff steal our dues?", "Give me today's summary"],
+  };
+}
+
 /* ---------------- Public API ---------------- */
 
 /** A quick answer from live data when the question is clearly about the person's own account or the building's numbers. */
@@ -179,6 +193,7 @@ export async function liveAnswer(user: SessionUser, question: string): Promise<L
     return null;
   }
   if (user.role === "BOARD" || user.role === "MANAGER" || user.role === "ADMIN") {
+    if (has(q, "incident", "any losses", "open losses", "safety incidents") && !has(q, "how fast", "who pays", "who is liable", "what happens")) return boardIncidents(await boardFacts(user));
     const legal = has(q, "can we", "pwede ba", "allowed", "law", "liable", "quorum", "proxy", "vat", "delinquent owners list", "list of");
     if (legal) return null;
     const comp = has(q, " bir", "bir ", "tax", "deadline", "filing", "file the", "remit", "sss", "philhealth", "pag-ibig", "pagibig", "permit", "compliance", "lgu", "1601", "0619", "2307", "1702", "2551", "dole", "13th", "gis", "late taxes", "government");
@@ -238,6 +253,7 @@ export async function factsForPrompt(user: SessionUser): Promise<string> {
       `${monthLabel(f.period)} dues collected: ${f.pct.toFixed(0)}% (${peso(f.paid)} of ${peso(f.billed)}); ${f.overdue.length} units with past balances`,
       `Open repairs: ${f.openWO}; ${f.sla.pct.toFixed(0)}% on time in 30 days; escalated: ${f.escalated.map((w) => w.title).join("; ") || "none"}`,
       `Spending red flags: ${f.flags.length}`,
+      `Open incidents (loss, safety, missed maintenance): ${f.openInc.map(incLine).join("; ") || "none"}`,
       ...(f.comp ? [`Government deadlines late: ${f.comp.overdue.map((d) => `${deadlineName(d)} (${dueText(d)}, ${whoHas(d)})`).join("; ") || "none"}`, `Next deadlines: ${f.comp.next.map((d) => `${deadlineName(d)} ${fmtDate(d.dueAt)}`).join("; ")}`, `Done on time (last 4 months): ${f.comp.onTimePct.toFixed(0)}%`] : []),
       `Supplier bills waiting for approval: ${f.vbills.filter((b) => b.status === "FOR_APPROVAL").map((b) => `B-${b.number} ${b.vendorName} ${peso(Number(b.amount))} (${billProgress(b).needs.join(" and ") || "approved"})`).join("; ") || "none"}; ${f.myBills.length} need this person's approval`,
     ].join("\n");
