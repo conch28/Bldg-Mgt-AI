@@ -12,3 +12,4 @@ next-env.d.ts
 *.gpg
 *.dump
 !prisma/migrations/**/migration.sql
+!prisma/lockdown.sql

@@ -6,7 +6,10 @@ import { clientFrom } from "@/lib/remote";
 
 export const metadata = { title: "3D city map" };
 
-export default async function GreenMap({ searchParams }: { searchParams: { focus?: string; alert?: string; present?: string; client?: string } }) {
+export default async function GreenMap(
+  props: { searchParams: Promise<{ focus?: string; alert?: string; present?: string; client?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("CLIENT", "BOARD", "MANAGER", "ADMIN");
   // Branding: ?client=bcda or ?client=pax, or the client demo login's own name (ncc@ / bcda@ → BCDA, pax@ → Pax Silica).
   const client = clientFrom(typeof searchParams.client === "string" ? searchParams.client : u.role === "CLIENT" ? u.email.split("@")[0] : undefined);

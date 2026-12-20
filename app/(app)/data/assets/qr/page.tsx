@@ -8,11 +8,12 @@ import PrintButton from "./PrintButton";
 export const dynamic = "force-dynamic";
 
 /** Printable QR labels (A4, 3 across). Each label opens the asset page after sign-in. */
-export default async function QrLabels({ searchParams: sp }: { searchParams: { f?: string } }) {
+export default async function QrLabels(props: { searchParams: Promise<{ f?: string }> }) {
+  const sp = await props.searchParams;
   await requireRole("BOARD", "MANAGER", "ADMIN");
   const where = sp.f === "key" ? { criticality: { in: ["SAFETY", "HIGH"] } } : {};
   const assets = await prisma.asset.findMany({ where, orderBy: { tag: "asc" }, take: 300, select: { tag: true, name: true, location: true } });
-  const h = headers();
+  const h = await headers();
   const base = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   const labels = await Promise.all(assets.map(async (a) => ({ ...a, qr: await QRCode.toDataURL(`${base}/data/assets/${encodeURIComponent(a.tag)}`, { margin: 0, width: 160 }) })));
   return (

@@ -10,7 +10,8 @@ import { quorum } from "@/lib/meetings";
 export const dynamic = "force-dynamic";
 const COLORS = ["var(--accent)", "var(--warn)", "var(--bad)", "var(--ok)", "var(--muted)"];
 
-export default async function Polls({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
+export default async function Polls(props: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER", "BOARD", "MANAGER", "ADMIN");
   const owner = u.role === "OWNER";
   const now = nowManila();

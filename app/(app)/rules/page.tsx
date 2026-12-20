@@ -8,7 +8,10 @@ import { approveRule, resetRule, saveRule } from "./actions";
 export const dynamic = "force-dynamic";
 
 /** Skyland house rules. Starts as a best-practice template; the board edits and approves each rule. Ask AI quotes this page. */
-export default async function Rules({ searchParams }: { searchParams: { ok?: string; error?: string; edit?: string } }) {
+export default async function Rules(
+  props: { searchParams: Promise<{ ok?: string; error?: string; edit?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER", "BOARD", "MANAGER", "ADMIN");
   const rules = await loadRules();
   const canEdit = u.role !== "OWNER";

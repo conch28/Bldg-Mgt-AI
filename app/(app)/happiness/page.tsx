@@ -11,7 +11,10 @@ export const dynamic = "force-dynamic";
 const FACE = ["", "😞", "🙁", "😐", "🙂", "😄"];
 const color = (s: number) => (s >= 80 ? "var(--ok)" : s >= 65 ? "var(--warn)" : "var(--bad)");
 
-export default async function Happiness({ searchParams }: { searchParams: { ok?: string; error?: string; t?: string } }) {
+export default async function Happiness(
+  props: { searchParams: Promise<{ ok?: string; error?: string; t?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const canAct = u.role !== "BOARD";
   const since = new Date(nowManila().getTime() - 45 * 86400000);

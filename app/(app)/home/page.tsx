@@ -22,7 +22,8 @@ const ACTIONS = [
 
 const clip = (t: string) => (t.length > 170 ? t.slice(0, 170) + "…" : t);
 
-export default async function Home({ searchParams }: { searchParams: { thanks?: string } }) {
+export default async function Home(props: { searchParams: Promise<{ thanks?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER");
   const now = nowManila();
   const units = await prisma.unit.findMany({ where: { ownerId: u.id }, orderBy: { code: "asc" } });

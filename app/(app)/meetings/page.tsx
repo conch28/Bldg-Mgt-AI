@@ -8,7 +8,8 @@ import { createMeeting, toggleAction, addAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function Meetings({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
+export default async function Meetings(props: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   await requireRole("BOARD", "MANAGER", "ADMIN");
   const now = nowManila();
   const [meetings, actions] = await Promise.all([

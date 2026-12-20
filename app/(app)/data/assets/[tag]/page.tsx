@@ -14,7 +14,11 @@ export const dynamic = "force-dynamic";
 const SRC_LABEL: Record<string, string> = { MANUFACTURER: "Manufacturer's manual", STATUTORY: "Statutory rule", ENGINEER: "Engineer's recommendation", CONTRACT: "Service contract", UNVERIFIED: "Not verified" };
 const SPEC_LABEL: Record<string, string> = { NAMEPLATE: "nameplate photo", MANUAL: "manual or datasheet", INVOICE: "invoice", CONTRACTOR: "contractor report", UNKNOWN: "unknown source" };
 
-export default async function AssetPage({ params, searchParams: sp }: { params: { tag: string }; searchParams: { ok?: string; error?: string } }) {
+export default async function AssetPage(
+  props: { params: Promise<{ tag: string }>; searchParams: Promise<{ ok?: string; error?: string }> }
+) {
+  const sp = await props.searchParams;
+  const params = await props.params;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN", "GUARD");
   const tag = decodeURIComponent(params.tag);
   const a = await prisma.asset.findUnique({ where: { tag }, include: { replacements: { orderBy: { doneAt: "desc" }, take: 10 } } });
@@ -28,7 +32,7 @@ export default async function AssetPage({ params, searchParams: sp }: { params: 
     a.manualDocId ? prisma.document.findUnique({ where: { id: a.manualDocId }, select: { id: true, title: true } }) : null,
     prisma.sensorReading.findMany({ where: { assetId: a.id }, orderBy: { at: "desc" }, take: 6 }),
   ]);
-  const h = headers();
+  const h = await headers();
   const url = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/data/assets/${encodeURIComponent(a.tag)}`;
   const qr = await QRCode.toDataURL(url, { margin: 1, width: 220 });
   const lifeEnd = new Date(a.installedAt.getTime() + a.lifeMonths * 30.44 * 86400000);

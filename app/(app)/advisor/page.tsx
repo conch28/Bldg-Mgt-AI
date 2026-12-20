@@ -14,7 +14,8 @@ import { peso, pesoK, fmtDate } from "@/lib/format";
 export const dynamic = "force-dynamic";
 const TAG_CLS: Record<string, string> = { Deadline: "t-warn", Safety: "t-bad", Tax: "t-acc", Privacy: "t-mut", Governance: "t-mut", Utilities: "t-acc", Weather: "t-warn" };
 
-export default async function Advisor({ searchParams }: { searchParams: { wx?: string } }) {
+export default async function Advisor(props: { searchParams: Promise<{ wx?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const staff = u.role !== "BOARD";
   const [ideas, saved, leak, weather] = await Promise.all([savingsIdeas(), savingsThisYear(), leakCheck(), getWeather({ drill: searchParams.wx === "storm" })]);

@@ -17,7 +17,8 @@ const STATUS: Record<string, [string, string]> = {
 const CATS = ["Lighting", "Electrical", "Plumbing", "Aircon", "Pump", "Elevator", "Safety", "Cleaning", "Civil", "Office", "Other"];
 type SP = { tab?: string; pr?: string; new?: string; item?: string; cat?: string; error?: string; ok?: string };
 
-export default async function Procurement({ searchParams: sp }: { searchParams: SP }) {
+export default async function Procurement(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const u = await requireRole("MANAGER", "ADMIN", "BOARD", "GUARD");
   const isGuard = u.role === "GUARD", isBoard = u.role === "BOARD", staff = !isGuard && !isBoard;
   const tab = isGuard ? "receive" : sp.new && staff ? "new" : sp.tab === "controls" || (isBoard && !sp.tab && !sp.pr) ? "controls" : "requests";

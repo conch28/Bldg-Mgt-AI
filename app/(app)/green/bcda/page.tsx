@@ -9,7 +9,8 @@ export const metadata = { title: "BCDA building" };
 
 const SYSTEM = "You are the AI building manager of a government office building owned by BCDA (Bases Conversion and Development Authority) in New Clark City, Philippines. Write today's spoken briefing for BCDA's asset manager: under 110 words, warm and brisk. Lead with the one thing that needs action today, then uptime and energy, then leases and compliance. Natural English with a light touch of Taglish ('po' once at most). No markdown, bullets or emojis. Say money as pesos. Use only the facts given; never invent names, numbers, agencies or events.";
 
-export default async function BcdaPage({ searchParams }: { searchParams: { from?: string } }) {
+export default async function BcdaPage(props: { searchParams: Promise<{ from?: string }> }) {
+  const searchParams = await props.searchParams;
   await requireRole("CLIENT", "BOARD", "MANAGER", "ADMIN");
   const { facts, fallback } = briefingFacts();
   const b = await Promise.race([

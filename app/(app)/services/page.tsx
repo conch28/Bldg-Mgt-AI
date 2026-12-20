@@ -7,7 +7,8 @@ import { book } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function Services({ searchParams }: { searchParams: { booked?: string; error?: string } }) {
+export default async function Services(props: { searchParams: Promise<{ booked?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   await requireRole("OWNER");
   const services = await prisma.service.findMany({ where: { active: true }, orderBy: { price: "asc" } });
   // first bookable day: tomorrow, skipping Sunday

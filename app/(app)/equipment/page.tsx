@@ -17,7 +17,8 @@ function Spark({ ys, warn, alarm, down }: { ys: number[]; warn: number; alarm: n
   return <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">{wy > 0 && wy < H && <line x1="0" x2={W} y1={wy} y2={wy} stroke="#E69F00" strokeDasharray="3 3" strokeWidth="1" />}<polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>;
 }
 
-export default async function Equipment({ searchParams }: { searchParams: { ok?: string } }) {
+export default async function Equipment(props: { searchParams: Promise<{ ok?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const mgr = u.role !== "BOARD";
   const list = await equipmentHealth();

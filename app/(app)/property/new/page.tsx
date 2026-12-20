@@ -10,7 +10,10 @@ import { createListing } from "../actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewListing({ searchParams }: { searchParams: { unit?: string; kind?: string; beds?: string; furnished?: string; error?: string } }) {
+export default async function NewListing(
+  props: { searchParams: Promise<{ unit?: string; kind?: string; beds?: string; furnished?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER");
   const units = await prisma.unit.findMany({ where: { ownerId: u.id }, orderBy: { code: "asc" } });
   if (!units.length) redirect("/property");

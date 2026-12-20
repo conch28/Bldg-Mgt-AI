@@ -16,11 +16,14 @@ const FILTERS: Record<string, Prisma.WorkOrderWhereInput> = { open: { status: { 
 const STRIPE = { HIGH: "var(--bad)", MEDIUM: "var(--warn)", LOW: "var(--line)" };
 const TECHS = ["Rudy M.", "Jun P.", "Vendor: LiftCare", "Vendor: AccessPro", "CleanPro", "Property manager"];
 
-export default async function WorkOrders({ searchParams }: { searchParams: { f?: string; wo?: string; ok?: string; error?: string } }) {
+export default async function WorkOrders(
+  props: { searchParams: Promise<{ f?: string; wo?: string; ok?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const one = Number(searchParams.wo) || 0;
   const f = one ? "one" : searchParams.f && FILTERS[searchParams.f] ? searchParams.f : "open";
-  const h = headers(); const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  const h = await headers();const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   const backTo = one ? `/work-orders?wo=${one}` : `/work-orders?f=${f}`;
   const [list, open, sla] = await Promise.all([
     prisma.workOrder.findMany({ where: one ? { number: one } : FILTERS[f], orderBy: [{ createdAt: "desc" }], take: f === "done" ? 50 : 200, include: { events: { orderBy: { createdAt: "desc" }, take: 1 } } }),

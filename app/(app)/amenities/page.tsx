@@ -10,7 +10,8 @@ const DOW = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Frida
 const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
 const h12 = (h: number) => `${((h + 11) % 12) + 1}:00 ${h < 12 ? "AM" : "PM"}`;
 
-export default async function Amenities({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
+export default async function Amenities(props: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER", "MANAGER", "ADMIN");
   const now = nowManila();
   const owner = u.role === "OWNER";

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { currentUser, audit } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const u = await currentUser();
   if (!u) return new NextResponse("Sign in first", { status: 401 });
   const d = await prisma.document.findUnique({ where: { id: params.id } });

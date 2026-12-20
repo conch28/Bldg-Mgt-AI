@@ -11,7 +11,8 @@ import { payBalance, rateWorkOrder } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function My({ searchParams }: { searchParams: { paid?: string } }) {
+export default async function My(props: { searchParams: Promise<{ paid?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER");
   const units = await prisma.unit.findMany({ where: { ownerId: u.id }, orderBy: { code: "asc" } });
   const ids = units.map((x) => x.id);

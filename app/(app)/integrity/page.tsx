@@ -17,7 +17,10 @@ const TABS = [["scores", "Scores"], ["audits", "Spot checks"], ["flags", "Entry 
 const KIND_LABEL: Record<string, string> = { WO: "Repair", ROUND: "Guard round", RECEIPT: "Receipt" };
 
 /** Staff data scores: per-person score, weekly random spot checks, and flags for entries worth a second look. */
-export default async function Integrity({ searchParams: sp }: { searchParams: { tab?: string; ok?: string; error?: string } }) {
+export default async function Integrity(
+  props: { searchParams: Promise<{ tab?: string; ok?: string; error?: string }> }
+) {
+  const sp = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const staff = u.role !== "BOARD";
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "scores";

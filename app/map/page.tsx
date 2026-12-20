@@ -7,7 +7,8 @@ import { authOptions } from "@/lib/auth";
 // Short, shareable link to the 3D city map demo: one tap (or none) and it opens on the map.
 export const metadata = { title: "3D city map · New Clark City to Clark", description: "Live 3D map of New Clark City and Clark Freeport: energy, water, report cards, typhoon drill and 2030 plan (sample data)" };
 export const dynamic = "force-dynamic";
-export default async function MapDemo({ searchParams }: { searchParams: { client?: string } }) {
+export default async function MapDemo(props: { searchParams: Promise<{ client?: string }> }) {
+  const searchParams = await props.searchParams;
   const q = searchParams.client === "bcda" || searchParams.client === "pax" ? `?client=${searchParams.client}` : "";
   const s = await getServerSession(authOptions);
   // Already signed in with a role that can see the map: go straight there. Anyone else (a Skyland owner, guard,

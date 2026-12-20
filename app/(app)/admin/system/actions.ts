@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole, audit } from "@/lib/auth";
+import { requireRole, demoProtected, audit } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { notifyUser } from "@/lib/comms";
 
@@ -32,6 +32,7 @@ export async function eraseUser(fd: FormData) {
   const req = await prisma.privacyRequest.findUniqueOrThrow({ where: { id: p.data.requestId }, include: { user: true } });
   const id = req.userId;
   if (id === a.id) redirect(PATH + "?error=self");
+  if (demoProtected(req.user)) redirect(PATH + "?error=demo");
   const listings = await prisma.listing.findMany({ where: { userId: id }, select: { id: true } });
   await prisma.$transaction([
     prisma.chatMessage.deleteMany({ where: { userId: id } }),

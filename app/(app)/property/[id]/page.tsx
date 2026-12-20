@@ -13,7 +13,11 @@ export const dynamic = "force-dynamic";
 const CH: Record<string, string> = { MESSENGER: "Messenger", MARKETPLACE: "Marketplace", GROUP: "FB group", PAGE: "Page comment" };
 const POST_TAG: Record<string, [string, string]> = { POSTED: ["Posted", "t-ok"], QUEUED: ["Posting", "t-acc"], DEMO: ["Posted (demo)", "t-ok"], FAILED: ["Failed", "t-bad"] };
 
-export default async function ListingPage({ params, searchParams }: { params: { id: string }; searchParams: { published?: string } }) {
+export default async function ListingPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ published?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const u = await requireRole("OWNER");
   const l = await prisma.listing.findUnique({ where: { id: params.id }, include: { unit: true, inquiries: { orderBy: { createdAt: "desc" } } } });
   if (!l || l.userId !== u.id) notFound();

@@ -15,7 +15,8 @@ import { FLAG_KIND } from "@/lib/integrity";
 export const dynamic = "force-dynamic";
 
 /** "My tasks due": every record this person must enter, overdue first, with a one-tap way to do it. */
-export default async function Tasks({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
+export default async function Tasks(props: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("MANAGER", "ADMIN", "GUARD", "BOARD");
   // Reminders go out when staff open their list as well as from the daily job, so nothing waits a day.
   if (u.role === "MANAGER" || u.role === "ADMIN") await runDutyNudges().catch((e) => captureError(e, { source: "duties", path: "/tasks" }));

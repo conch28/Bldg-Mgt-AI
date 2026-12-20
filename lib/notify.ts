@@ -5,11 +5,20 @@
  *   Email     Resend                  RESEND_API_KEY, EMAIL_FROM
  *   Messenger Meta Graph API (Page)   MESSENGER_PAGE_TOKEN
  */
+import { demoMode } from "./env";
+
+/**
+ * On the demo site anyone can open the Admin or Manager view with one tap, so a stranger could otherwise use it to
+ * text or email any number or address on our SMS/email accounts. In demo mode real SMS and email stay off (the message
+ * is LOGGED, and sign-in codes show on screen) unless DEMO_ALLOW_SEND=1 is set on purpose.
+ */
+const demoBlocksSend = () => demoMode() && process.env.DEMO_ALLOW_SEND !== "1";
+
 export type SendResult = { status: "SENT" | "LOGGED" | "FAILED"; info: string };
 
 export const channelStatus = () => ({
-  SMS: Boolean(process.env.SEMAPHORE_API_KEY),
-  EMAIL: Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM),
+  SMS: Boolean(process.env.SEMAPHORE_API_KEY) && !demoBlocksSend(),
+  EMAIL: Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM) && !demoBlocksSend(),
   MESSENGER: Boolean(process.env.MESSENGER_PAGE_TOKEN),
 });
 
@@ -17,6 +26,7 @@ export async function sendSms(to: string | null | undefined, message: string): P
   const key = process.env.SEMAPHORE_API_KEY;
   if (!to) return { status: "FAILED", info: "No mobile number" };
   if (!key) return { status: "LOGGED", info: "SMS not connected" };
+  if (demoBlocksSend()) return { status: "LOGGED", info: "Demo: SMS not sent" };
   try {
     const body = new URLSearchParams({ apikey: key, number: to.replace(/[^\d+]/g, ""), message, ...(process.env.SEMAPHORE_SENDER ? { sendername: process.env.SEMAPHORE_SENDER } : {}) });
     const r = await fetch("https://api.semaphore.co/api/v4/messages", { method: "POST", body });
@@ -28,6 +38,7 @@ export async function sendEmail(to: string | null | undefined, subject: string, 
   const key = process.env.RESEND_API_KEY, from = process.env.EMAIL_FROM;
   if (!to) return { status: "FAILED", info: "No email" };
   if (!key || !from) return { status: "LOGGED", info: "Email not connected" };
+  if (demoBlocksSend()) return { status: "LOGGED", info: "Demo: email not sent" };
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#14231f;max-width:560px">${text
     .split("\n").map((l) => l.trim() ? `<p style="margin:0 0 10px">${l.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : "").join("")}<p style="color:#5b6b67;font-size:12px;margin-top:20px">Skyland Plaza · managed by Building Mgt AI. Change how you get updates in the owner portal under Account.</p></div>`;
   try {

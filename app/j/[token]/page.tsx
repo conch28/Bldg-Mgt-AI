@@ -9,7 +9,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Job · Building Mgt AI", robots: { index: false } };
 
 /** One-tap job page for technicians and vendors (no account). Shows only what they need to do the job. */
-export default async function Job({ params, searchParams }: { params: { token: string }; searchParams: { ok?: string; error?: string } }) {
+export default async function Job(
+  props: { params: Promise<{ token: string }>; searchParams: Promise<{ ok?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const token = params.token.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
   const wo = token ? await prisma.workOrder.findUnique({ where: { jobToken: token }, select: { number: true, title: true, description: true, location: true, category: true, priority: true, status: true, slaHours: true, createdAt: true, assignee: true, photo: true, verifiedAt: true, doneBy: true, donePhoto: true } }) : null;
   if (!wo) return <main className="jobpage"><div className="card"><h2>This job link isn&apos;t valid.</h2><p className="hint">Ask the property manager to send it again.</p></div></main>;

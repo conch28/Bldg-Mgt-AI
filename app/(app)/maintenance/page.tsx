@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
 const every = (n: number) => (n === 7 ? "Weekly" : n === 30 ? "Monthly" : n === 90 ? "Quarterly" : n === 180 ? "Every 6 months" : n === 365 ? "Yearly" : `Every ${n} days`);
 
-export default async function Maintenance({ searchParams }: { searchParams: { ok?: string; m?: string } }) {
+export default async function Maintenance(props: { searchParams: Promise<{ ok?: string; m?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const now = nowManila();
   const tasks = await prisma.pMTask.findMany({ orderBy: { nextDue: "asc" } });

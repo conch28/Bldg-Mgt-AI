@@ -13,7 +13,10 @@ import DataTabs from "@/components/DataTabs";
 export const dynamic = "force-dynamic";
 const ROLE_LABEL: Record<string, string> = { MANAGER: "Property manager", ADMIN: "Operations head", GUARD: "Guards", BOARD: "Board" };
 
-export default async function DataCenter({ searchParams: sp }: { searchParams: { ok?: string; error?: string; sev?: string } }) {
+export default async function DataCenter(
+  props: { searchParams: Promise<{ ok?: string; error?: string; sev?: string }> }
+) {
+  const sp = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const staff = u.role !== "BOARD";
   const c = await loadCtx(u.buildingId);

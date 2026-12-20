@@ -21,7 +21,7 @@ Everything is stored in Postgres. Every login, payment, ticket change, reminder 
 
 ## Stack
 
-Next.js 14 (App Router, server actions) · Prisma + Postgres (Supabase in production) · NextAuth (one-tap demo sign-in or one-time codes, JWT sessions) · Anthropic SDK (`claude-opus-5-5` by default) · PayMongo Checkout (GCash, Maya, cards) · Semaphore SMS.
+Next.js 15 + React 19 (App Router, server actions) · Prisma + Postgres (Supabase in production) · NextAuth (one-tap demo sign-in or one-time codes, JWT sessions) · Anthropic SDK (`claude-opus-5-5` by default) · PayMongo Checkout (GCash, Maya, cards) · Semaphore SMS.
 
 Each integration is optional. Without a key, the app falls back gracefully:
 
