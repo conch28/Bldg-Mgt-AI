@@ -1,6 +1,6 @@
 # Notes for Claude Code
 
-- Next.js 14 App Router + Prisma/Postgres + NextAuth credentials. TypeScript strict.
+- Next.js 15 App Router (React 19) + Prisma/Postgres + NextAuth credentials. TypeScript strict.
 - Check work with `npm run typecheck` and `npm run build`. Local DB: `npx prisma migrate dev`, then `npm run db:seed`.
 - Roles: OWNER, BOARD, MANAGER, ADMIN. Guard every page and server action with `requireRole(...)` from `lib/auth.ts`; middleware is a second layer, not the only one.
 - Write an `audit(...)` entry for every change to money, tickets, users or reports.

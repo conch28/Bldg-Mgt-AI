@@ -13,7 +13,10 @@ const STATUS: Record<string, string> = { OPEN: "Waiting", IN_REVIEW: "Being look
 const LEVELS: Level[] = ["MANAGEMENT", "COMMITTEE", "BOARD"];
 
 /** Concerns raised through Ask AI, and who has each one: building management, a committee or the board. */
-export default async function Matters({ searchParams }: { searchParams: { ok?: string; error?: string; view?: string; c?: string } }) {
+export default async function Matters(
+  props: { searchParams: Promise<{ ok?: string; error?: string; view?: string; c?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER", "BOARD", "MANAGER", "ADMIN");
   const owner = u.role === "OWNER";
   const view = LEVELS.includes(searchParams.view as Level) ? (searchParams.view as Level) : null;

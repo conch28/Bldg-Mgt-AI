@@ -10,7 +10,10 @@ import QrScan from "@/components/QrScan";
 export const dynamic = "force-dynamic";
 const KIND: Record<string, string> = { GUEST: "Guest", PARKING: "Guest parking", DELIVERY: "Delivery", CONTRACTOR: "Contractor", MOVE: "Move in/out", STAY: "Short stay" };
 
-export default async function FrontDesk({ searchParams }: { searchParams: { code?: string; error?: string; ok?: string } }) {
+export default async function FrontDesk(
+  props: { searchParams: Promise<{ code?: string; error?: string; ok?: string }> }
+) {
+  const searchParams = await props.searchParams;
   await requireRole("GUARD", "MANAGER", "ADMIN");
   const now = nowManila();
   const ymd = now.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });

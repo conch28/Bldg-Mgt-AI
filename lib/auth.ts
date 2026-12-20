@@ -10,6 +10,19 @@ import { rateLimit, clientIp } from "./ratelimit";
 import { verifyCode } from "./otp";
 import { demoMode } from "./env";
 
+/**
+ * Database and other internal errors must never reach the sign-in URL: NextAuth puts a thrown error's message in
+ * /api/auth/error?error=..., which used to show the raw Prisma error (database host and user) to anyone.
+ */
+const safe = <A extends unknown[], R>(fn: (...a: A) => Promise<R>) => async (...a: A): Promise<R> => {
+  try { return await fn(...a); }
+  catch (e) {
+    if ((e as Error)?.message === "RATE_LIMIT") throw e;
+    console.error("sign-in failed", e);
+    throw new Error("UNAVAILABLE");
+  }
+};
+
 export const authOptions: NextAuthOptions = {
   secret: authSecret(),
   session: { strategy: "jwt", maxAge: 60 * 60 * 12 },
@@ -20,7 +33,7 @@ export const authOptions: NextAuthOptions = {
       // There are no passwords anywhere in the app; real sign-in is the one-time code below.
       name: "Demo sign-in",
       credentials: { email: { label: "Email", type: "email" } },
-      async authorize(creds, req) {
+      authorize: safe(async (creds, req) => {
         if (!demoMode()) return null;
         const email = creds?.email?.toLowerCase().trim();
         if (!email) return null;
@@ -31,13 +44,13 @@ export const authOptions: NextAuthOptions = {
         if (!user || !user.active) return null;
         await prisma.auditLog.create({ data: { userId: user.id, action: "login", detail: "demo, one tap" } });
         return { id: user.id, email: user.email, name: user.name, role: user.role, buildingId: user.buildingId } as any;
-      },
+      }),
     }),
     Credentials({
       id: "otp",
       name: "One-time code",
       credentials: { identifier: { label: "Email or mobile", type: "text" }, code: { label: "Code", type: "text" } },
-      async authorize(creds, req) {
+      authorize: safe(async (creds, req) => {
         const identifier = creds?.identifier?.trim().toLowerCase();
         const code = creds?.code?.replace(/\D/g, "");
         if (!identifier || !code) return null;
@@ -48,7 +61,7 @@ export const authOptions: NextAuthOptions = {
         if (!user) return null;
         await prisma.auditLog.create({ data: { userId: user.id, action: "login", detail: "one-time code" } });
         return { id: user.id, email: user.email, name: user.name, role: user.role, buildingId: user.buildingId } as any;
-      },
+      }),
     }),
   ],
   callbacks: {
@@ -90,6 +103,12 @@ export const PEOPLE: Role[] = ["OWNER", "BOARD", "MANAGER", "ADMIN", "GUARD"];
 
 export const homeFor = (role: Role) =>
   role === "OWNER" ? "/home" : role === "BOARD" ? "/board" : role === "GUARD" ? "/frontdesk" : role === "INVESTOR" ? "/investor" : role === "LANDLORD" ? "/building-owner" : role === "CLIENT" ? "/green" : "/today";
+
+/**
+ * Demo site: anyone can open Admin with one tap, so the one-tap demo accounts (*.test) and every admin account
+ * (Marc's included) can't be switched off or erased there. Otherwise one visitor could lock everyone else out.
+ */
+export const demoProtected = (u: { role: Role; email: string }) => demoMode() && (u.role === "ADMIN" || /\.test$/i.test(u.email));
 
 export async function audit(userId: string | null, action: string, detail?: string) {
   await prisma.auditLog.create({ data: { userId, action, detail } });

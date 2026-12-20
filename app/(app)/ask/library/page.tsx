@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 const KINDS: LegalKind[] = ["Law", "Court ruling", "Tax", "Privacy", "Housing", "Corporate", "Safety & building", "Labor", "Local"];
 
 /** The legal library Ask AI cites: laws, Supreme Court rulings, BIR, NPC and housing issuances. */
-export default async function LegalLibrary({ searchParams }: { searchParams: { q?: string; k?: string } }) {
+export default async function LegalLibrary(props: { searchParams: Promise<{ q?: string; k?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER", "BOARD", "MANAGER", "ADMIN");
   const all = await loadLibrary();
   const q = (searchParams.q ?? "").slice(0, 200).trim();

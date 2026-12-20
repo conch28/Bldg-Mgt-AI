@@ -9,7 +9,8 @@ import { closeRequest, eraseUser } from "./actions";
 export const dynamic = "force-dynamic";
 const on = (...k: string[]) => k.every((x) => Boolean(process.env[x]));
 
-export default async function System({ searchParams }: { searchParams: { error?: string; erased?: string } }) {
+export default async function System(props: { searchParams: Promise<{ error?: string; erased?: string }> }) {
+  const searchParams = await props.searchParams;
   await requireRole("ADMIN");
   const since = new Date(Date.now() - 7 * 86400000);
   const [errors, errCount, reqs, lastLogin] = await Promise.all([
@@ -36,7 +37,7 @@ export default async function System({ searchParams }: { searchParams: { error?:
     <PageHead title="System & privacy" sub={`${errCount} errors and ${lastLogin} sign-ins in the last 7 days · ${open.length} open privacy request${open.length === 1 ? "" : "s"}`} />
     <main className="view">
       {searchParams.erased && <div className="okmsg">Personal data deleted and the request closed.</div>}
-      {searchParams.error && <div className="err">{searchParams.error === "confirm" ? "Type DELETE to confirm." : searchParams.error === "self" ? "You can't delete your own admin account here." : "Write a short reply to the resident."}</div>}
+      {searchParams.error && <div className="err">{searchParams.error === "confirm" ? "Type DELETE to confirm." : searchParams.error === "self" ? "You can't delete your own admin account here." : searchParams.error === "demo" ? "Demo accounts and admin accounts can't be erased on the demo site." : "Write a short reply to the resident."}</div>}
       <div className="card"><h3>Privacy requests</h3>
         <p className="hint" style={{ marginTop: 0 }}>The Data Privacy Act gives residents the right to a copy, a correction or deletion. Reply within 15 days. Copies are self-service (Account → Download my data).</p>
         {reqs.length === 0 && <p className="hint">No requests yet.</p>}

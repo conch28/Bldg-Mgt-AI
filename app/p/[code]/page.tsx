@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Visitor pass · Skyland Plaza", robots: { index: false } };
 
 /** Public pass page a visitor opens from Messenger or Viber. Shows only the code, the visitor's name and the dates. */
-export default async function GuestPass({ params }: { params: { code: string } }) {
+export default async function GuestPass(props: { params: Promise<{ code: string }> }) {
+  const params = await props.params;
   const code = params.code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
   const p = code.length === 6 ? await prisma.pass.findUnique({ where: { code }, select: { code: true, name: true, kind: true, validFrom: true, validTo: true, checkedOut: true } }) : null;
   const now = nowManila();

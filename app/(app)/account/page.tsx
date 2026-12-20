@@ -9,7 +9,8 @@ import { linkUrls } from "@/lib/channels";
 
 export const metadata = { title: "Account" };
 export const dynamic = "force-dynamic";
-export default async function Account({ searchParams }: { searchParams: { sent?: string; error?: string } }) {
+export default async function Account(props: { searchParams: Promise<{ sent?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole();
   const [reqs, me] = await Promise.all([
     prisma.privacyRequest.findMany({ where: { userId: u.id }, orderBy: { createdAt: "desc" }, take: 5 }),

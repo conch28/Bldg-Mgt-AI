@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { requireRole, audit } from "@/lib/auth";
+import { requireRole, audit, demoProtected } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 // Nobody signs in with a password: accounts get a random, never-shown one because the column is required.
@@ -31,6 +31,7 @@ export async function toggleActive(fd: FormData) {
   const id = z.string().parse(fd.get("id"));
   if (id === a.id) return;
   const u = await prisma.user.findUniqueOrThrow({ where: { id } });
+  if (u.buildingId !== a.buildingId || demoProtected(u)) return;
   await prisma.user.update({ where: { id }, data: { active: !u.active } });
   await audit(a.id, "user_toggle", `${u.active ? "Deactivated" : "Reactivated"} ${u.email}`);
   revalidatePath("/admin/users");

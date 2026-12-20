@@ -10,7 +10,7 @@ import { notifyUser } from "@/lib/comms";
 /** Technician job link actions. The unguessable token in the link is the only credential, so each action is narrow. */
 async function load(fd: FormData) {
   const token = String(fd.get("token") || "").slice(0, 64);
-  const ip = clientIp(headers() as any);
+  const ip = clientIp(await headers() as any);
   const rl = await rateLimit(`job:${ip}`, 40, 900);
   if (!rl.ok) redirect(`/j/${token}?error=` + encodeURIComponent("Too many tries. Wait a few minutes."));
   const wo = token ? await prisma.workOrder.findUnique({ where: { jobToken: token } }) : null;

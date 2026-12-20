@@ -11,7 +11,10 @@ export const dynamic = "force-dynamic";
 const ago = (d: Date) => { const m = Math.round((Date.now() - d.getTime()) / 60000); return m < 60 ? `${Math.max(1, m)}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
 const GROUP_ICON: Record<string, string> = { General: "💬", Pets: "🐾", Sports: "🏀", Parents: "🧸", Kudos: "🙏" };
 
-export default async function Neighbors({ searchParams }: { searchParams: { tab?: string; g?: string; ok?: string; error?: string } }) {
+export default async function Neighbors(
+  props: { searchParams: Promise<{ tab?: string; g?: string; ok?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER", "BOARD", "MANAGER", "ADMIN");
   const mod = u.role === "MANAGER" || u.role === "ADMIN";
   const tab = searchParams.tab === "events" ? "events" : searchParams.tab === "kudos" ? "kudos" : "feed";

@@ -4,7 +4,8 @@ import SubmitButton from "@/components/SubmitButton";
 import { acceptNotice } from "./actions";
 
 export const dynamic = "force-dynamic";
-export default async function Consent({ searchParams }: { searchParams: { need?: string } }) {
+export default async function Consent(props: { searchParams: Promise<{ need?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole();
   return (
     <div className="login"><div className="box" style={{ maxWidth: 720 }}>

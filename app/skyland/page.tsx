@@ -8,9 +8,10 @@ import SkylandDemo from "./SkylandDemo";
 export const metadata = { title: "Skyland Plaza · app demo", description: "Try the Skyland Plaza resident and board app. One tap, no password.", applicationName: "Skyland demo", appleWebApp: { title: "Skyland demo" } };
 export const dynamic = "force-dynamic";
 
-export default async function Skyland({ searchParams }: { searchParams: { embed?: string } }) {
+export default async function Skyland(props: { searchParams: Promise<{ embed?: string }> }) {
+  const searchParams = await props.searchParams;
   if (!demoMode()) redirect("/login");
-  const h = headers();
+  const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "bldg-mgt-ai.vercel.app";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   const url = `${proto}://${host}/skyland`;

@@ -19,7 +19,7 @@ export async function payBalance(fd: FormData) {
   const due = bills.reduce((s, b) => s + Number(b.amount) - Number(b.paid), 0);
   if (due <= 0) return;
   if (paymongoEnabled()) {
-    const origin = process.env.NEXTAUTH_URL ?? `https://${headers().get("host")}`;
+    const origin = process.env.NEXTAUTH_URL ?? `https://${(await headers()).get("host")}`;
     const url = await createCheckout({ amount: due, description: `Skyland dues, Unit ${unit.code}`, reference: `unit:${unit.id}`, successUrl: `${origin}/my?paid=1`, cancelUrl: `${origin}/my`, email: u.email });
     redirect(url);
   }

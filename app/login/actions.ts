@@ -1,5 +1,6 @@
 "use server";
 import { z } from "zod";
+import { headers } from "next/headers";
 import { rateLimit, clientIp, tooMany } from "@/lib/ratelimit";
 import { issueCode, isEmail, normalizePhone, canDeliver, CODE_MINUTES } from "@/lib/otp";
 import { captureError } from "@/lib/monitor";
@@ -14,7 +15,7 @@ export async function requestCode(_: CodeState, fd: FormData): Promise<CodeState
   if (!email && !phone) return { error: "That doesn't look like an email or a PH mobile number (09XX XXX XXXX)." };
   const identifier = email ? raw.data.toLowerCase() : phone!;
   if (!canDeliver(identifier)) return { error: email ? "Email sign-in isn't switched on yet. Try your mobile number, or ask the admin office." : "Text-message sign-in isn't switched on yet. Try your email, or ask the admin office." };
-  const ip = clientIp();
+  const ip = clientIp(await headers());
   const [a, b] = await Promise.all([rateLimit(`otp-r:${identifier}`, 5, 900), rateLimit(`otp-r-ip:${ip}`, 30, 900)]);
   if (!a.ok || !b.ok) return { error: tooMany(Math.max(a.retryAfterSec, b.retryAfterSec)) };
   try {

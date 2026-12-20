@@ -14,6 +14,6 @@ const pick = (suffixes: string[]) => {
   return undefined;
 };
 export const databaseUrl = () => process.env.DATABASE_URL || pick(["POSTGRES_PRISMA_URL", "POSTGRES_URL"]);
-export const directUrl = () => process.env.DIRECT_URL || pick(["POSTGRES_URL_NON_POOLING"]) || databaseUrl();
+export const directUrl = () => process.env.DIRECT_URL || (process.env.DATABASE_URL && process.env.DATABASE_URL_UNPOOLED) || pick(["POSTGRES_URL_NON_POOLING"]) || databaseUrl();
 export const authSecret = () => process.env.NEXTAUTH_SECRET || (pick(["POSTGRES_PASSWORD"]) ?? directUrl() ?? "") + ":skyland-session";
 export const demoMode = () => process.env.DEMO_MODE !== "0";

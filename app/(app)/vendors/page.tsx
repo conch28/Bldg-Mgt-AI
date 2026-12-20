@@ -14,7 +14,8 @@ function Due({ d, now }: { d: Date | null; now: Date }) {
   return <span className={"tag " + cls}>{fmtDate(d!)}{n < 0 ? " · expired" : n <= 60 ? ` · ${n}d` : ""}</span>;
 }
 
-export default async function Vendors({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
+export default async function Vendors(props: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const now = nowManila();
   const vendors = await prisma.vendor.findMany({ where: { active: true }, orderBy: { monthlyValue: "desc" } });

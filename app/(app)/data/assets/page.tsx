@@ -13,7 +13,10 @@ const CRIT_CLS: Record<string, string> = { SAFETY: "t-bad", HIGH: "t-warn", NORM
 const CRIT_LABEL: Record<string, string> = { SAFETY: "Safety-critical", HIGH: "High", NORMAL: "Normal" };
 const FILTERS: [string, string][] = [["all", "All"], ["key", "Safety & high"], ["incomplete", "Missing specs"], ["unverified", "Not verified"], ["nopm", "No schedule"], ["old", "Past expected life"], ["faulty", "Faulty"]];
 
-export default async function Assets({ searchParams: sp }: { searchParams: { f?: string; q?: string; ok?: string; error?: string } }) {
+export default async function Assets(
+  props: { searchParams: Promise<{ f?: string; q?: string; ok?: string; error?: string }> }
+) {
+  const sp = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const now = nowManila();
   const [assets, pm] = await Promise.all([prisma.asset.findMany({ orderBy: [{ criticality: "asc" }, { tag: "asc" }] }), prisma.pMTask.findMany({ select: { assetTag: true } })]);

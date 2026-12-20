@@ -13,7 +13,8 @@ const FLAG: Record<EnergyFlag, { label: string; cls: string }> = {
   NORMAL: { label: "Normal", cls: "t-mut" }, LOW: { label: "Efficient", cls: "t-ok" }, NODATA: { label: "No reading", cls: "t-mut" },
 };
 
-export default async function Energy({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
+export default async function Energy(props: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const staff = u.role !== "BOARD";
   const [units, leases, totals] = await Promise.all([

@@ -6,7 +6,8 @@ import { csvCell } from "@/lib/csv";
 export const dynamic = "force-dynamic";
 
 /** CSV onboarding template: header row, then one EXAMPLE row to delete before filling in. */
-export async function GET(_req: Request, { params }: { params: { name: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ name: string }> }) {
+  const params = await props.params;
   const u = await currentUser();
   if (!u || !["BOARD", "MANAGER", "ADMIN"].includes(u.role)) return new NextResponse("Not allowed", { status: 403 });
   const t = templateByKey(params.name);

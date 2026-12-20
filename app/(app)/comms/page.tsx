@@ -40,7 +40,10 @@ function Channels({ value = ["APP", "SMS", "EMAIL"] }: { value?: string[] }) {
   );
 }
 
-export default async function Comms({ searchParams }: { searchParams: { edit?: string; ok?: string; error?: string; tab?: string } }) {
+export default async function Comms(
+  props: { searchParams: Promise<{ edit?: string; ok?: string; error?: string; tab?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const canAct = u.role !== "BOARD";
   await sendDueScheduled();

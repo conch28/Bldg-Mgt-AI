@@ -9,7 +9,8 @@ import { addCredential, verifyCredential } from "../actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function Contractors({ searchParams: sp }: { searchParams: { ok?: string; error?: string } }) {
+export default async function Contractors(props: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const sp = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const staff = u.role !== "BOARD";
   const now = nowManila();

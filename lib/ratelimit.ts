@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { headers, type UnsafeUnwrappedHeaders } from "next/headers";
 import { prisma } from "./db";
 
 /**
@@ -24,7 +24,7 @@ export async function rateLimit(key: string, limit: number, windowSec: number): 
 
 /** Best-effort client IP (Vercel sets x-forwarded-for / x-real-ip). */
 export function clientIp(h?: Headers | Record<string, any>): string {
-  const get = (k: string) => (h ? (typeof (h as Headers).get === "function" ? (h as Headers).get(k) : (h as any)[k]) : (() => { try { return headers().get(k); } catch { return null; } })());
+  const get = (k: string) => (h ? (typeof (h as Headers).get === "function" ? (h as Headers).get(k) : (h as any)[k]) : (() => { try { return (headers() as unknown as UnsafeUnwrappedHeaders).get(k); } catch { return null; } })());
   const xff = get("x-forwarded-for");
   return (xff ? String(xff).split(",")[0].trim() : get("x-real-ip")) || "unknown";
 }

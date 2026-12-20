@@ -15,7 +15,10 @@ const TABS = [["deadlines", "Deadlines"], ["bills", "Bills to pay"], ["dues", "D
 type Tab = (typeof TABS)[number][0];
 
 /** Taxes, permits and government deadlines, supplier bills and dues: the accounting side of running Skyland, on one page. */
-export default async function Accounting({ searchParams: sp }: { searchParams: { tab?: string; ok?: string; error?: string } }) {
+export default async function Accounting(
+  props: { searchParams: Promise<{ tab?: string; ok?: string; error?: string }> }
+) {
+  const sp = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const tab: Tab = (TABS.map((t) => t[0]) as string[]).includes(sp.tab ?? "") ? (sp.tab as Tab) : "deadlines";
   const [c, bills, overdue] = await Promise.all([complianceSummary(u.buildingId), prisma.vendorBill.findMany({ orderBy: { dueDate: "asc" } }), overdueAccounts()]);

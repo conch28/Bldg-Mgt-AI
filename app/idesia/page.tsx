@@ -13,11 +13,11 @@ export const metadata = {
 };
 export const dynamic = "force-dynamic";
 
-export default function Idesia() {
+export default async function Idesia() {
   if (!demoMode()) redirect("/login");
   // Optional Google Photorealistic 3D Tiles flyover (same key as the city map). Without it the page opens on our model.
   const googleKey = process.env.GOOGLE_MAPS_API_KEY || process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || undefined;
   // Phones open in the Mobile layout (tabs at the top); the Desktop / Mobile switch beside the language switch changes it.
-  const phone = /Mobi|iPhone|Android/i.test(headers().get("user-agent") ?? "");
+  const phone = /Mobi|iPhone|Android/i.test((await headers()).get("user-agent") ?? "");
   return <IdesiaDemo googleKey={googleKey} phone={phone} />;
 }

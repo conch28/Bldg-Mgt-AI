@@ -8,6 +8,13 @@
 4. Storage → Create Database → Supabase (region Singapore) → Connect to the project.
 5. Deployments → ⋯ → Redeploy. `scripts/vercel-build.mjs` finds the Supabase variables
    (`POSTGRES_PRISMA_URL`, `POSTGRES_URL_NON_POOLING`), runs migrations, and seeds only if the database is empty.
+   Each deploy also runs `prisma/lockdown.sql`, which closes Supabase's public REST/GraphQL API to our tables
+   (the app only talks to Postgres through Prisma) and switches on row level security.
+
+Demo-site safety: anyone with the link can open Admin, so in demo mode real SMS and email are never sent (they're
+logged, and sign-in codes show on screen) unless you set `DEMO_ALLOW_SEND=1`, and the one-tap demo accounts and all
+admin accounts can't be disabled or erased. Supabase's free plan pauses a project after about a week without visits:
+if the demo can't sign anyone in, open the database in Supabase and press Restore.
 
 No `NEXTAUTH_SECRET` or `NEXTAUTH_URL` is needed on Vercel: the session secret is derived from the database
 password, and the URL comes from Vercel. Set `NEXTAUTH_SECRET` yourself for a real launch.

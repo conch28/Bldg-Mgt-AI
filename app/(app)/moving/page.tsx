@@ -28,10 +28,11 @@ function MoveCard({ m, owner, mgr }: { m: M; owner: boolean; mgr: boolean }) {
   );
 }
 
-export default async function Moving({ searchParams }: { searchParams: { error?: string; new?: string } }) {
+export default async function Moving(props: { searchParams: Promise<{ error?: string; new?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER", "MANAGER", "ADMIN", "GUARD");
   const owner = u.role === "OWNER", mgr = u.role === "MANAGER" || u.role === "ADMIN";
-  const now = nowManila(); const since = new Date(now.getTime() - 2 * 86400000);
+  const now = nowManila();const since = new Date(now.getTime() - 2 * 86400000);
   if (owner) {
     const units = await prisma.unit.findMany({ where: { ownerId: u.id }, orderBy: { code: "asc" } });
     const moves = await load({ userId: u.id, date: { gte: since } });

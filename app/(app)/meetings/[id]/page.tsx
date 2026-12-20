@@ -10,7 +10,11 @@ import { redraftAgenda, saveAgenda, writeMinutes, toggleAction, markPresent } fr
 
 export const dynamic = "force-dynamic";
 
-export default async function MeetingPage({ params, searchParams }: { params: { id: string }; searchParams: { ok?: string; error?: string; edit?: string } }) {
+export default async function MeetingPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; edit?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   await requireRole("BOARD", "MANAGER", "ADMIN");
   const m = await prisma.meeting.findUnique({ where: { id: params.id }, include: { actions: { orderBy: { createdAt: "asc" } }, proxies: { where: { revokedAt: null }, orderBy: { unitCode: "asc" } }, attendees: { orderBy: { unitCode: "asc" } } } });
   if (!m) notFound();

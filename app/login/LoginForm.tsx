@@ -21,7 +21,7 @@ const GREEN: [string, string, string, string, string][] = [
   ["bcda", "🏛️", "BCDA · NGAC building", "Uptime, energy, assets, COA-ready spending, leases, safety", "bcda@greendemo.test"],
 ];
 
-const errText = (e?: string | null) => e === "RATE_LIMIT" ? "Too many tries. Please wait 15 minutes and try again." : e;
+const errText = (e?: string | null) => e === "RATE_LIMIT" ? "Too many tries. Please wait 15 minutes and try again." : e === "UNAVAILABLE" ? "Sign-in is down for a moment. Please try again in a few minutes po." : e;
 
 export default function LoginForm({ demo, client, noAuto, next }: { demo: boolean; client?: string; noAuto?: boolean; next?: string }) {
   // Only same-site paths, so a link can't bounce people to another site after sign-in.
@@ -40,7 +40,7 @@ export default function LoginForm({ demo, client, noAuto, next }: { demo: boolea
   async function go(e: string) {
     setBusy(e); setErr("");
     const r = await signIn("credentials", { email: e, redirect: false });
-    if (r?.ok) window.location.href = dest; else { setBusy(null); setErr(r?.error === "RATE_LIMIT" ? errText(r.error)! : "That email doesn't match an active account."); }
+    if (r?.ok) window.location.href = dest; else { setBusy(null); setErr(r?.error === "RATE_LIMIT" || r?.error === "UNAVAILABLE" ? errText(r.error)! : "That email doesn't match an active account."); }
   }
   return (
     <div className="login">
@@ -100,7 +100,7 @@ function CodeForm() {
   async function verify(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr("");
     const r = await signIn("otp", { identifier: state.identifier, code, redirect: false });
-    if (r?.ok) window.location.href = "/"; else { setBusy(false); setErr(r?.error === "RATE_LIMIT" ? errText(r.error)! : "That code is wrong or has expired. Check it, or send a new one."); }
+    if (r?.ok) window.location.href = "/"; else { setBusy(false); setErr(r?.error === "RATE_LIMIT" || r?.error === "UNAVAILABLE" ? errText(r.error)! : "That code is wrong or has expired. Check it, or send a new one."); }
   }
   return (
     <form onSubmit={verify}>

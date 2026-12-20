@@ -9,7 +9,8 @@ import { saveCompliance, verifyCompliance, confirmRule } from "../actions";
 export const dynamic = "force-dynamic";
 const dIn = (x: Date | null) => (x ? new Date(x.getTime() + 8 * 3600000).toISOString().slice(0, 10) : undefined);
 
-export default async function Compliance({ searchParams: sp }: { searchParams: { ok?: string; error?: string } }) {
+export default async function Compliance(props: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const sp = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const staff = u.role !== "BOARD";
   const now = nowManila();

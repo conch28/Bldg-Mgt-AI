@@ -10,7 +10,8 @@ import SharePass from "@/components/SharePass";
 export const dynamic = "force-dynamic";
 const KIND: Record<string, string> = { GUEST: "Guest", PARKING: "Guest parking", DELIVERY: "Delivery", CONTRACTOR: "Contractor / worker", MOVE: "Move in / move out", STAY: "Short-stay guest (Airbnb)" };
 
-export default async function Passes({ searchParams }: { searchParams: { new?: string; error?: string } }) {
+export default async function Passes(props: { searchParams: Promise<{ new?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER");
   const now = nowManila();
   const passes = await prisma.pass.findMany({ where: { userId: u.id }, orderBy: { validFrom: "desc" }, take: 20, include: { unit: true } });

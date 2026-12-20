@@ -11,7 +11,8 @@ import { countStock, issueStock, logReplacement } from "./actions";
 export const dynamic = "force-dynamic";
 type SP = { tab?: string; tag?: string; error?: string; ok?: string };
 
-export default async function Inventory({ searchParams: sp }: { searchParams: SP }) {
+export default async function Inventory(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const u = await requireRole("MANAGER", "ADMIN", "BOARD");
   const staff = u.role !== "BOARD";
   const tab = sp.tab === "stock" || sp.tab === "assets" ? sp.tab : "log";

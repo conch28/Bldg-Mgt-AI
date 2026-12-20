@@ -8,7 +8,8 @@ import { BCDA_LOGIN } from "@/lib/bcda";
 // Short, shareable BCDA demo link: opens straight into the NGAC building, with no Skyland branding.
 export const metadata = { title: "NGAC Government Building · BCDA demo", description: "Building management demo for the NGAC Government Building, New Clark City", applicationName: "BCDA demo", appleWebApp: { title: "BCDA demo" } };
 export const dynamic = "force-dynamic";
-export default async function BcdaDemo({ searchParams }: { searchParams: { out?: string } }) {
+export default async function BcdaDemo(props: { searchParams: Promise<{ out?: string }> }) {
+  const searchParams = await props.searchParams;
   if (!demoMode()) redirect("/login");
   const s = await getServerSession(authOptions);
   if (s?.user?.email?.toLowerCase() === BCDA_LOGIN) redirect("/green/bcda");

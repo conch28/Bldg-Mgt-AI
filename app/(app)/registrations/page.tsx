@@ -8,7 +8,10 @@ import { decide, register } from "./actions";
 export const dynamic = "force-dynamic";
 const TAG: Record<string, string> = { PENDING: "t-warn", APPROVED: "t-ok", REJECTED: "t-bad" };
 
-export default async function Registrations({ searchParams }: { searchParams: { error?: string; sent?: string; q?: string } }) {
+export default async function Registrations(
+  props: { searchParams: Promise<{ error?: string; sent?: string; q?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER", "MANAGER", "ADMIN", "GUARD");
   const owner = u.role === "OWNER", mgr = u.role === "MANAGER" || u.role === "ADMIN";
   const q = (searchParams.q ?? "").trim();

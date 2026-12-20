@@ -11,7 +11,8 @@ export const metadata = { title: "Sustainability" };
 
 const SYSTEM = "You are the AI sustainability assistant of a property manager in the Philippines. Write today's spoken green briefing for the site's operations head: under 110 words, warm and brisk. Lead with the one thing that needs action, then the savings, then how people feel. Natural English with a light touch of Taglish ('po' once at most). No markdown, bullets or emojis. Say money as pesos. Use only the facts given; never invent names, numbers or events.";
 
-export default async function Green({ searchParams }: { searchParams: { site?: string } }) {
+export default async function Green(props: { searchParams: Promise<{ site?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("CLIENT", "BOARD", "MANAGER", "ADMIN");
   // The BCDA demo login lands on its own building, not the green district dashboards.
   if (u.role === "CLIENT" && u.email.toLowerCase() === BCDA_LOGIN) redirect("/green/bcda");

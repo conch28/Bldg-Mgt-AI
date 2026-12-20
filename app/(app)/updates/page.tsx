@@ -6,7 +6,8 @@ import { markAllRead } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function Updates({ searchParams }: { searchParams: { f?: string } }) {
+export default async function Updates(props: { searchParams: Promise<{ f?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER");
   const me = await prisma.user.findUnique({ where: { id: u.id }, select: { language: true } });
   const tl = me?.language === "TL";

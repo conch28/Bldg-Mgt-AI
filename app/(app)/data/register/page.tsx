@@ -10,7 +10,8 @@ import { signoff } from "../actions";
 export const dynamic = "force-dynamic";
 const CRIT_CLS: Record<string, string> = { CRITICAL: "t-bad", HIGH: "t-warn", MEDIUM: "t-acc", LOW: "t-mut" };
 
-export default async function Register({ searchParams: sp }: { searchParams: { ok?: string; error?: string } }) {
+export default async function Register(props: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const sp = await props.searchParams;
   const u = await requireRole("BOARD", "MANAGER", "ADMIN");
   const [c, signs] = await Promise.all([loadCtx(u.buildingId), prisma.readinessSignoff.findMany({ where: { buildingId: u.buildingId } })]);
   const rows = evaluate(c);

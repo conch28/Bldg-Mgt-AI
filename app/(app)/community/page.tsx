@@ -9,7 +9,8 @@ import { markReturned, markSold, postItem, reportLostFound } from "./actions";
 export const dynamic = "force-dynamic";
 const CATS = ["Furniture", "Appliances", "Kids", "Food", "Services", "Free", "Other"];
 
-export default async function Community({ searchParams }: { searchParams: { tab?: string; error?: string } }) {
+export default async function Community(props: { searchParams: Promise<{ tab?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const u = await requireRole(...PEOPLE);
   const owner = u.role === "OWNER", staff = !owner && u.role !== "BOARD";
   const tab = searchParams.tab === "lost" || u.role === "GUARD" && searchParams.tab !== "market" ? "lost" : "market";

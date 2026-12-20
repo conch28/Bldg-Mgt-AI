@@ -15,7 +15,10 @@ export const dynamic = "force-dynamic";
 const RISK_CLS = { high: "t-bad", medium: "t-warn", low: "t-ok" } as const;
 const CI: Record<string, { label: string; color: string }> = { OK: { label: "Safe", color: "#009E73" }, DAMAGE: { label: "Damage", color: "#E69F00" }, HELP: { label: "Needs help", color: "#D55E00" } };
 
-export default async function Typhoon({ searchParams }: { searchParams: { ok?: string; error?: string; drill?: string } }) {
+export default async function Typhoon(
+  props: { searchParams: Promise<{ ok?: string; error?: string; drill?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const u = await requireRole(...PEOPLE);
   const owner = u.role === "OWNER", mgr = u.role === "MANAGER" || u.role === "ADMIN";
   const storm = await activeStorm();

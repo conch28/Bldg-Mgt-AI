@@ -10,7 +10,10 @@ export const dynamic = "force-dynamic";
 const CATS = ["Governance", "Financial", "Minutes", "Contracts", "Notices", "Forms", "Plans", "Manuals", "Compliance", "Safety"];
 const kb = (n: number) => (n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
 
-export default async function Documents({ searchParams }: { searchParams: { c?: string; q?: string; ok?: string; error?: string } }) {
+export default async function Documents(
+  props: { searchParams: Promise<{ c?: string; q?: string; ok?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const u = await requireRole("OWNER", "BOARD", "MANAGER", "ADMIN");
   const staff = u.role !== "OWNER";
   const docs = await prisma.document.findMany({
